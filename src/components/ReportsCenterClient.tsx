@@ -56,9 +56,13 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
   const [dateTo, setDateTo] = useState("");
   const [groupBy, setGroupBy] = useState<"month" | "quarter" | "semester">("quarter");
 
-  const [reportData, setReportData] = useState<unknown>(null);
+  const [reportState, setReportState] = useState<{
+    tab: ReportTypeId;
+    data: unknown;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const buildQueryString = useCallback(
     (extra?: Record<string, string>) => {
@@ -79,29 +83,53 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
     [surveyId, periodId, serviceUnitId, dateFrom, dateTo, activeTab, groupBy]
   );
 
-  const fetchReport = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const qs = buildQueryString();
-      const res = await fetch(`/api/admin/reports/${activeTab}?${qs}`);
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || "Gagal memuat data laporan.");
-        setLoading(false);
-        return;
-      }
-      setReportData(json.data);
-      setLoading(false);
-    } catch {
-      setError("Gagal terhubung ke server saat memuat laporan.");
-      setLoading(false);
-    }
-  }, [activeTab, buildQueryString]);
-
   useEffect(() => {
-    fetchReport();
-  }, [fetchReport]);
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function load() {
+      setLoading(true);
+      setError(null);
+      try {
+        const qs = buildQueryString();
+        const res = await fetch(`/api/admin/reports/${activeTab}?${qs}`, {
+          credentials: "same-origin",
+          signal: controller.signal,
+        });
+        if (res.status === 401) {
+          window.location.assign("/admin/login");
+          return;
+        }
+        const json = await res.json();
+        if (cancelled) return;
+        if (!res.ok) {
+          setError(json.error || "Gagal memuat data laporan.");
+          setReportState(null);
+          setLoading(false);
+          return;
+        }
+        setReportState({ tab: activeTab, data: json.data });
+        setLoading(false);
+      } catch (err) {
+        if (cancelled || (err instanceof DOMException && err.name === "AbortError")) return;
+        setError("Gagal terhubung ke server saat memuat laporan.");
+        setReportState(null);
+        setLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [activeTab, buildQueryString, reloadTick]);
+
+  const fetchReport = useCallback(() => {
+    setReloadTick((t) => t + 1);
+  }, []);
+
+  const reportData = reportState && reportState.tab === activeTab ? reportState.data : null;
 
   const currentCatalog = REPORT_CATALOG.find((r) => r.id === activeTab)!;
   const pdfUrl = `/api/admin/reports/${activeTab}/export?${buildQueryString({ format: "pdf" })}`;
@@ -178,7 +206,14 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setActiveTab(rep.id)}
+              onClick={() => {
+                if (rep.id !== activeTab) {
+                  setReportState(null);
+                  setLoading(true);
+                  setError(null);
+                  setActiveTab(rep.id);
+                }
+              }}
               className={`min-h-[44px] px-3.5 py-2 rounded-md text-sm font-semibold border whitespace-nowrap transition-colors cursor-pointer ${
                 active
                   ? "bg-[#10243E] text-white border-[#10243E]"
@@ -313,7 +348,7 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
       </div>
 
       {/* Konten Report */}
-      {loading ? (
+      {loading || (!error && !reportData) ? (
         <LoadingState message={`Menyiapkan ${currentCatalog.title}...`} />
       ) : error ? (
         <ErrorState message={error} onRetry={fetchReport} />

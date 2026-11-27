@@ -254,7 +254,7 @@ export function DashboardClient() {
                 </p>
 
                 <ul className="mt-4 space-y-2.5">
-                  {data.weakestElements.map((el) => (
+                  {(data.weakestElements ?? []).map((el) => (
                     <li
                       key={el.elementCode}
                       className="flex items-center justify-between gap-3 p-3 rounded-md bg-[#F5F7FA] border border-[#CBD5E1]"
@@ -316,7 +316,7 @@ export function DashboardClient() {
                 </Link>
               </div>
               <HorizontalRankingChart
-                items={data.unitComparison.map((u) => ({
+                items={(data.unitComparison ?? []).map((u) => ({
                   id: u.unitId,
                   code: u.unitCode,
                   label: u.unitName,
@@ -343,7 +343,7 @@ export function DashboardClient() {
                   Detail Report 4
                 </Link>
               </div>
-              <TrendLineChart points={data.periodicTrend} />
+              <TrendLineChart points={data.periodicTrend ?? []} />
             </section>
           </div>
 
@@ -361,13 +361,13 @@ export function DashboardClient() {
                   Lihat Semua
                 </Link>
               </div>
-              {data.recentFollowUps.length === 0 ? (
+              {(data.recentFollowUps ?? []).length === 0 ? (
                 <p className="text-sm text-[#475569] py-4">
                   Belum ada kritik, saran, atau pengaduan masuk pada periode ini.
                 </p>
               ) : (
                 <ul className="divide-y divide-[#EEF2F6]">
-                  {data.recentFollowUps.map((fb) => (
+                  {(data.recentFollowUps ?? []).map((fb) => (
                     <li key={fb.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-bold text-[#10243E]">
