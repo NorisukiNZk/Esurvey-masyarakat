@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-navy: #10243e;
+  --color-navy-hover: #1a365d;
+  --color-canvas: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-ink: #111827;
+  --color-muted: #475569;
+  --color-line: #cbd5e1;
+  --color-line-strong: #64748b;
+  --color-accent: #9a4a06;
+  --color-accent-hover: #7c3a04;
+  --color-gold: #fbbf24;
+}
+
+@layer base {
+  html {
+    background-color: #f5f7fa;
+    color: #111827;
+    font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  /* Mode keterbacaan khusus lansia / mata lelah (tombol Teks Besar di header publik) */
+  html[data-text-scale="large"] {
+    font-size: 18.5px;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f5f7fa;
+    color: #111827;
+    min-height: 100dvh;
+    overflow-x: clip;
+    line-height: 1.55;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    scroll-margin-bottom: 140px;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #9a4a06;
+    outline-offset: 2px;
+  }
+}
+
+.focus-on-dark:focus-visible {
+  outline: 2px solid #fbbf24 !important;
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+  }
+}

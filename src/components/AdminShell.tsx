@@ -1,0 +1,314 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { SessionPayload } from "@/lib/auth/jwt";
+import { ROLE_LABELS } from "@/lib/constants";
+import { BrandMark } from "@/components/BrandMark";
+import {
+  IconBuilding,
+  IconCalendar,
+  IconChart,
+  IconClipboard,
+  IconClose,
+  IconDocument,
+  IconInbox,
+  IconLogout,
+  IconMenu,
+  IconSettings,
+  IconShield,
+  IconUsers,
+} from "@/components/Icons";
+
+interface AdminShellProps {
+  session: SessionPayload;
+  namaSatker: string;
+  logoPath?: string | null;
+  children: React.ReactNode;
+}
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ReactNode;
+  roles: SessionPayload["role"][];
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+export function AdminShell({ session, namaSatker, logoPath, children }: AdminShellProps) {
+  const pathname = usePathname() ?? "";
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileMenuOpen]);
+
+  const groups: NavGroup[] = [
+    {
+      title: "Evaluasi & Laporan",
+      items: [
+        {
+          href: "/admin",
+          label: "Dashboard Eksekutif",
+          icon: <IconChart className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "OPERATOR", "PIMPINAN"],
+        },
+        {
+          href: "/admin/reports",
+          label: "Pusat 6+ Laporan",
+          icon: <IconDocument className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "OPERATOR", "PIMPINAN"],
+        },
+      ],
+    },
+    {
+      title: "Operasional Survei",
+      items: [
+        {
+          href: "/admin/units",
+          label: "Unit Layanan & QR",
+          icon: <IconBuilding className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "OPERATOR", "PIMPINAN"],
+        },
+        {
+          href: "/admin/surveys",
+          label: "Kuesioner Dinamis",
+          icon: <IconClipboard className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "OPERATOR"],
+        },
+        {
+          href: "/admin/periods",
+          label: "Periode Survei",
+          icon: <IconCalendar className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "OPERATOR"],
+        },
+        {
+          href: "/admin/responses",
+          label: "Data Responden",
+          icon: <IconDocument className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "OPERATOR", "PIMPINAN"],
+        },
+        {
+          href: "/admin/follow-ups",
+          label: "Kritik & Tindak Lanjut",
+          icon: <IconInbox className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "OPERATOR", "PIMPINAN"],
+        },
+      ],
+    },
+    {
+      title: "Sistem & Satker",
+      items: [
+        {
+          href: "/admin/users",
+          label: "Pengguna & Peran",
+          icon: <IconUsers className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN"],
+        },
+        {
+          href: "/admin/audit-logs",
+          label: "Audit Log",
+          icon: <IconShield className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "PIMPINAN"],
+        },
+        {
+          href: "/admin/settings",
+          label: "Pengaturan Satker",
+          icon: <IconSettings className="w-5 h-5" />,
+          roles: ["SUPER_ADMIN", "OPERATOR", "PIMPINAN"],
+        },
+      ],
+    },
+  ];
+
+  const visibleGroups = groups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((item) => item.roles.includes(session.role)),
+    }))
+    .filter((g) => g.items.length > 0);
+
+  const activeNavLabel =
+    visibleGroups
+      .flatMap((g) => g.items)
+      .find((item) => (item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href)))
+      ?.label ?? "Admin Panel";
+
+  async function handleLogout() {
+    setLoggingOut(true);
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    window.location.assign("/admin/login");
+  }
+
+  function isActiveLink(href: string) {
+    if (href === "/admin") return pathname === "/admin";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  const navContent = (
+    <div className="flex flex-col h-full bg-[#10243E] text-white">
+      <div className="px-4 py-4 border-b border-white/15 flex items-center gap-3">
+        <BrandMark logoPath={logoPath} namaSatker={namaSatker} size="sm" />
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold text-[#FBBF24]">E-SURVEY POLRI</p>
+          <p className="text-sm font-bold text-white truncate">{namaSatker}</p>
+        </div>
+      </div>
+
+      <nav aria-label="Menu Admin" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {visibleGroups.map((group) => (
+          <div key={group.title}>
+            <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#E2E8F0]/75">
+              {group.title}
+            </p>
+            <ul className="space-y-1">
+              {group.items.map((item) => {
+                const active = isActiveLink(item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className={`focus-on-dark flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                        active
+                          ? "bg-[#1A365D] text-white border-l-[3px] border-[#FBBF24] pl-[9px] font-semibold"
+                          : "text-[#E2E8F0] hover:bg-white/10 hover:text-white"
+                      }`}
+                    >
+                      <span className={active ? "text-[#FBBF24]" : "text-[#E2E8F0]"}>
+                        {item.icon}
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="p-3 border-t border-white/15 space-y-2">
+        <div className="px-3 py-2.5 rounded-md bg-white/5 border border-white/10">
+          <p className="text-sm font-semibold text-white truncate">{session.name}</p>
+          <p className="text-xs text-[#E2E8F0]">{ROLE_LABELS[session.role]}</p>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            href="/"
+            className="focus-on-dark flex-1 inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-md border border-white/25 text-xs font-semibold text-[#E2E8F0] hover:bg-white/10"
+          >
+            Portal Publik
+          </Link>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="focus-on-dark inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-md bg-white/10 text-xs font-semibold text-white hover:bg-[#B91C1C] transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <IconLogout className="w-4 h-4" />
+            Keluar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-dvh flex flex-col lg:flex-row bg-[#F5F7FA]">
+      {/* Sidebar Desktop */}
+      <aside className="hidden lg:block lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-dvh no-print">
+        {navContent}
+      </aside>
+
+      {/* Header Mobile & Tablet */}
+      <header className="lg:hidden sticky top-0 z-30 bg-[#10243E] text-white border-b-[3px] border-[#FBBF24] px-4 py-2.5 flex items-center justify-between gap-3 no-print">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <BrandMark logoPath={logoPath} namaSatker={namaSatker} size="sm" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold text-[#FBBF24]">E-SURVEY POLRI</p>
+            <p className="text-sm font-bold text-white truncate">{namaSatker}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-expanded={mobileMenuOpen}
+          aria-label="Buka menu navigasi"
+          className="focus-on-dark inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-md border border-white/30 text-sm font-semibold text-white hover:bg-[#1A365D] cursor-pointer"
+        >
+          <IconMenu className="w-5 h-5" />
+          <span>Menu</span>
+        </button>
+      </header>
+
+      {/* Drawer Mobile & Tablet */}
+      {mobileMenuOpen ? (
+        <div
+          className="lg:hidden fixed inset-0 z-50 flex no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigasi Admin"
+        >
+          <div
+            className="fixed inset-0 bg-[#10243E]/60"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <div className="relative w-72 max-w-[85vw] h-full shadow-xl flex flex-col">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Tutup menu navigasi"
+              className="focus-on-dark absolute top-3 right-3 z-10 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md text-white hover:bg-white/10 cursor-pointer"
+            >
+              <IconClose className="w-5 h-5" />
+            </button>
+            {navContent}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Area Konten Utama dengan Top Context Bar Desktop */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="hidden lg:flex items-center justify-between gap-4 bg-white border-b border-[#CBD5E1] px-8 py-3 no-print">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-[#475569]">{namaSatker}</span>
+            <span className="text-[#CBD5E1]">/</span>
+            <span className="font-bold text-[#10243E]">{activeNavLabel}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-semibold text-[#475569]">
+              {session.name} ({ROLE_LABELS[session.role]})
+            </span>
+            {pathname !== "/admin/reports" ? (
+              <Link
+                href="/admin/reports"
+                className="inline-flex items-center min-h-[38px] px-3.5 py-1.5 rounded-md bg-[#10243E] text-white text-xs font-semibold hover:bg-[#1A365D] transition-colors"
+              >
+                Buka 6+ Laporan
+              </Link>
+            ) : null}
+          </div>
+        </div>
+
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
