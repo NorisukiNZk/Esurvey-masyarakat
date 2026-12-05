@@ -809,9 +809,20 @@ export async function getExecutiveDashboard(filter: ReportFilter) {
     ? r1.meta.period.targetRespondents
     : activePeriods.reduce((sum, p) => sum + p.targetRespondents, 0) || 150;
 
+  const currentActivePeriod = activePeriods.find((p) => p.isActive) ?? null;
+  const activePeriodExpired =
+    currentActivePeriod && currentActivePeriod.endDate < new Date()
+      ? {
+          id: currentActivePeriod.id,
+          name: currentActivePeriod.name,
+          endDate: currentActivePeriod.endDate.toISOString(),
+        }
+      : null;
+
   return {
     meta: r1.meta,
     summary: r1.summary,
+    activePeriodExpired,
     targetProgress: {
       target: targetRespondents,
       actual: r1.meta.totalRespondents,

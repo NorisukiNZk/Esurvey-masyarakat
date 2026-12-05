@@ -139,10 +139,25 @@ export default function AdminSurveysPage() {
     );
   }
 
+  function moveQuestion(idx: number, direction: -1 | 1) {
+    setQuestions((prev) => {
+      const target = idx + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(idx, 1);
+      next.splice(target, 0, moved);
+      return next.map((q, i) => ({ ...q, sortOrder: i + 1 }));
+    });
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (questions.length === 0) {
       setFormErr("Minimal satu pertanyaan harus tersedia.");
+      return;
+    }
+    if (isActive && !questions.some((q) => q.isActive)) {
+      setFormErr("Survei yang aktif wajib memiliki minimal satu pertanyaan berstatus Aktif.");
       return;
     }
     setSaving(true);
@@ -359,9 +374,25 @@ export default function AdminSurveysPage() {
                 key={q.id ?? `new-${idx}`}
                 className="p-4 rounded-md border border-[#CBD5E1] bg-[#F5F7FA] space-y-3"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#9A4A06]">Pertanyaan #{idx + 1}</span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveQuestion(idx, -1)}
+                      className="min-h-[32px] px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-xs font-semibold text-[#10243E] hover:border-[#10243E] disabled:opacity-40 cursor-pointer"
+                    >
+                      Naik
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === questions.length - 1}
+                      onClick={() => moveQuestion(idx, 1)}
+                      className="min-h-[32px] px-2.5 py-1 rounded border border-[#CBD5E1] bg-white text-xs font-semibold text-[#10243E] hover:border-[#10243E] disabled:opacity-40 cursor-pointer"
+                    >
+                      Turun
+                    </button>
                     <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569]">
                       <input
                         type="checkbox"

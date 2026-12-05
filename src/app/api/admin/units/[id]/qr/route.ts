@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth/session";
+import { resolveAppBaseUrl } from "@/lib/url";
 
 export async function GET(
   request: NextRequest,
@@ -19,9 +20,9 @@ export async function GET(
   const { searchParams, origin } = new URL(request.url);
   const surveyCode = searchParams.get("surveyCode");
   const mode = searchParams.get("mode") === "kiosk" ? "kiosk" : "s";
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || origin;
+  const baseUrl = resolveAppBaseUrl(request.headers, origin);
   const query = surveyCode ? `?survey=${encodeURIComponent(surveyCode)}` : "";
-  const targetUrl = `${baseUrl.replace(/\/$/, "")}/${mode}/${unit.slug}${query}`;
+  const targetUrl = `${baseUrl}/${mode}/${unit.slug}${query}`;
 
   const [dataUrl, svg] = await Promise.all([
     QRCode.toDataURL(targetUrl, {

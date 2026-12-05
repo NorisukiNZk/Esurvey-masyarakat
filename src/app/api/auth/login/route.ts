@@ -8,6 +8,12 @@ import {
   getSessionCookieOptions,
   isHttpsRequest,
 } from "@/lib/auth/session";
+import { extractClientIp, hashClientIp } from "@/lib/security/rate-limit";
+import {
+  checkLoginRateLimit,
+  clearLoginAttempts,
+  recordFailedLoginAttempt,
+} from "@/lib/security/login-rate-limit";
 import { recordAuditLog } from "@/lib/audit";
 import type { UserRole } from "@/lib/constants";
 
@@ -27,11 +33,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const ipHash = hashClientIp(extractClientIp(request.headers));
+    const rateKey = `${ipHash}:${parsed.data.username.toLowerCase()}`;
+    const rate = checkLoginRateLimit(rateKey);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Terlalu banyak percobaan login gagal. Coba kembali setelah ${rate.retryAfterMinutes} menit.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const user = await prisma.user.findUnique({
       where: { username: parsed.data.username },
     });
 
     if (!user || !user.isActive) {
+      recordFailedLoginAttempt(rateKey);
       return NextResponse.json(
         { error: "Username atau password tidak sesuai, atau akun sedang nonaktif." },
         { status: 401 }
@@ -40,11 +59,14 @@ export async function POST(request: NextRequest) {
 
     const validPassword = await bcrypt.compare(parsed.data.password, user.passwordHash);
     if (!validPassword) {
+      recordFailedLoginAttempt(rateKey);
       return NextResponse.json(
         { error: "Username atau password tidak sesuai." },
         { status: 401 }
       );
     }
+
+    clearLoginAttempts(rateKey);
 
     const payload = {
       userId: user.id,

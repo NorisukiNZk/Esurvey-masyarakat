@@ -46,11 +46,19 @@ export default async function PublicHomePage() {
               <IconLock className="w-5 h-5 text-[#065F46] shrink-0" />
               <span>Identitas Anda aman dan tidak dipublikasikan.</span>
             </div>
-            {activePeriod ? (
-              <p className="text-sm font-semibold text-[#10243E] shrink-0">
-                Periode: {activePeriod.name}
-              </p>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              {activePeriod ? (
+                <p className="text-sm font-semibold text-[#10243E]">
+                  Periode: {activePeriod.name}
+                </p>
+              ) : null}
+              <Link
+                href="/hasil-ikm"
+                className="inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-md border border-[#10243E] text-sm font-semibold text-[#10243E] hover:bg-[#10243E] hover:text-white transition-colors"
+              >
+                Lihat Hasil IKM Terkini
+              </Link>
+            </div>
           </div>
         </section>
 

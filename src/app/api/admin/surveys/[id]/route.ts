@@ -67,6 +67,17 @@ export async function PUT(
       );
     }
 
+    if (
+      parsed.data.questions &&
+      parsed.data.isActive !== false &&
+      !parsed.data.questions.some((q) => q.isActive)
+    ) {
+      return NextResponse.json(
+        { error: "Survei yang aktif wajib memiliki minimal satu pertanyaan aktif." },
+        { status: 400 }
+      );
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
       if (parsed.data.isDefault) {
         await tx.survey.updateMany({ where: { id: { not: id } }, data: { isDefault: false } });

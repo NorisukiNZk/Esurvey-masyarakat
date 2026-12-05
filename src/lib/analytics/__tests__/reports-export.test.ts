@@ -9,7 +9,10 @@ import {
   getReport6FeedbackFollowUp,
   getReport7RawData,
 } from "@/lib/analytics/reports";
-import { generateReportPdfBuffer } from "@/lib/export/pdf-generator";
+import {
+  generateCompleteBundlePdfBuffer,
+  generateReportPdfBuffer,
+} from "@/lib/export/pdf-generator";
 import {
   generateRawDataCsv,
   generateReportExcelBuffer,
@@ -83,5 +86,18 @@ describe("Integrasi 6 Report Wajib + Bonus Raw Data & Export", () => {
     const csv = generateRawDataCsv(r7);
     expect(csv.startsWith("\uFEFFKode Referensi,")).toBe(true);
     expect(csv.split("\r\n").length).toBe(r7.rows.length + 1);
+
+    const [r2, r3, r4, r5] = await Promise.all([
+      getReport2ElementAnalysis({}),
+      getReport3UnitComparison({}),
+      getReport4PeriodicTrend({ groupBy: "quarter" }),
+      getReport5Demographics({}),
+    ]);
+    const bundlePdf = generateCompleteBundlePdfBuffer(
+      { r1, r2, r3, r4, r5, r6 },
+      setting
+    );
+    expect(bundlePdf.subarray(0, 4).toString("utf8")).toBe("%PDF");
+    expect(bundlePdf.length).toBeGreaterThan(4000);
   });
 });

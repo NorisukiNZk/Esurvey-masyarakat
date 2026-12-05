@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { REPORT_CATALOG, formatDecimalId } from "@/lib/constants";
+import { REPORT_CATALOG, formatDateId, formatDecimalId } from "@/lib/constants";
 import { FollowUpStatusBadge, MutuBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateView";
 import { HorizontalRankingChart, TrendLineChart } from "@/components/CivicCharts";
@@ -22,6 +22,11 @@ interface DashboardResponse {
     ikmScore: number;
     mutu: MutuClassification | null;
   };
+  activePeriodExpired?: {
+    id: string;
+    name: string;
+    endDate: string;
+  } | null;
   targetProgress: {
     target: number;
     actual: number;
@@ -162,6 +167,25 @@ export function DashboardClient() {
           </div>
         </div>
       </div>
+
+      {data && data.activePeriodExpired ? (
+        <div
+          role="alert"
+          className="bg-[#FEF2F2] border border-[#FECACA] rounded-md px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs sm:text-sm text-[#B91C1C]"
+        >
+          <p>
+            <strong>Periode Aktif Sudah Berakhir:</strong> Periode{" "}
+            <strong>{data.activePeriodExpired.name}</strong> berakhir pada{" "}
+            {formatDateId(data.activePeriodExpired.endDate)}. Aktifkan periode terbaru agar respon baru tercatat pada periode yang tepat.
+          </p>
+          <Link
+            href="/admin/periods"
+            className="inline-flex items-center justify-center min-h-[40px] px-3.5 py-1.5 rounded-md bg-[#B91C1C] text-white text-xs font-semibold hover:bg-[#991B1B] shrink-0"
+          >
+            Atur Periode
+          </Link>
+        </div>
+      ) : null}
 
       {data && data.meta.demoRespondents > 0 ? (
         <div className="bg-[#FFFBEB] border border-[#FDE68A] rounded-md px-4 py-3 text-xs sm:text-sm text-[#92400E]">

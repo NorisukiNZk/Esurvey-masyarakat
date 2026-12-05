@@ -80,12 +80,11 @@ export async function POST(request: NextRequest) {
     const allowed: Record<string, string> = {
       "image/png": ".png",
       "image/jpeg": ".jpg",
-      "image/webp": ".webp",
     };
     const ext = allowed[file.type];
     if (!ext) {
       return NextResponse.json(
-        { error: "Format logo harus PNG, JPG, atau WebP." },
+        { error: "Format logo harus PNG atau JPG agar tampil optimal di web dan kop surat PDF." },
         { status: 400 }
       );
     }
@@ -104,7 +103,8 @@ export async function POST(request: NextRequest) {
     const bytes = Buffer.from(await file.arrayBuffer());
     await fs.writeFile(absPath, bytes);
 
-    const publicPath = `/uploads/${filename}`;
+    // Disajikan lewat API dinamis agar logo baru langsung terbaca di mode produksi (next start)
+    const publicPath = `/api/uploads/${filename}`;
     const updated = await prisma.satkerSetting.upsert({
       where: { id: "default" },
       update: { logoPath: publicPath },

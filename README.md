@@ -26,18 +26,19 @@ Aplikasi ini dirancang dengan dua prioritas utama:
 
 ## Fitur Utama
 
-### Portal Masyarakat (`/`, `/s/[slug]`, `/kiosk/[slug]`)
+### Portal Masyarakat (`/`, `/s/[slug]`, `/kiosk/[slug]`, `/hasil-ikm`)
 - **Akses langsung tanpa login:** masyarakat cukup memilih unit layanan di beranda atau memindai QR Code yang terpasang di meja loket agar unit layanan langsung terpilih otomatis.
 - **Ramah usia 30 - 60+ tahun:** pengisian dibagi menjadi 3 bagian sederhana (Data Singkat Tanpa Nama, Pertanyaan Satu per Satu, dan Saran Opsional), dilengkapi tombol **Perbesar Huruf** di header publik, indikator status `"Sudah dipilih"`, dan 4 pilihan jawaban besar dengan ikon ekspresi garis SVG.
-- **Mode Kiosk Loket (`/kiosk/[slug]`):** tampilan layar sentuh untuk tablet di ruang layanan dengan reset otomatis 5 detik setelah responden selesai mengirim penilaian.
+- **Halaman Transparansi Publik (`/hasil-ikm`):** publikasi terbuka Nilai IKM Satker, Predikat Mutu A/B/C/D, skor per unsur, peringkat unit layanan, dan rasio tindak lanjut secara agregat tanpa menampilkan data pribadi atau keluhan mentah.
+- **Mode Kiosk Loket (`/kiosk/[slug]`):** tampilan layar sentuh untuk tablet di ruang layanan dengan reset otomatis 5 detik setelah kirim dan auto-reset 90 detik tanpa aktivitas.
 - **Proteksi kualitas data:** rate limiting per IP ter-hash (tanpa menyimpan IP mentah) dan field honeypot anti-bot untuk mencegah spam massal.
 
 ### Admin Panel Berbasis Hak Akses (`/admin`)
 - **RBAC 3 Peran:** `SUPER_ADMIN` (akses penuh), `OPERATOR` (operasional survei, tindak lanjut, dan laporan), serta `PIMPINAN` (mode lihat & ekspor laporan untuk Analisis dan Evaluasi / Anev).
 - **Dashboard Eksekutif:** menampilkan nilai IKM dan predikat mutu Satker, progres terhadap target sampel, 3 unsur pelayanan bernilai terendah, jumlah pengaduan yang belum ditangani, grafik perbandingan unit, dan grafik tren triwulan.
-- **Unit Layanan & Generator QR Code (`/admin/units`):** tambah/ubah/aktifkan unit layanan dan buat poster QR Code siap unduh PNG atau cetak A4 (tersedia mode QR HP dan mode Tablet Kiosk).
+- **Unit Layanan & Poster QR A4 (`/admin/units`, `/admin/units/[id]/poster`):** tambah/ubah/aktifkan unit layanan, unduh QR PNG, serta halaman cetak khusus **Poster QR A4** resmi ber-kop Satker siap tempel di meja loket.
 - **Kuesioner Dinamis / Survey Builder (`/admin/surveys`):** template bawaan SKM 9 unsur dan SPAK 5 unsur, ditambah kemampuan membuat survei kustom baru atau memperbarui pertanyaan tanpa merusak snapshot data historis periode sebelumnya.
-- **Operasional & Akuntabilitas:** manajemen periode & target responden (`/admin/periods`), moderasi respon anomali/spam (`/admin/responses`), kotak masuk kritik/saran & catatan tindak lanjut (`/admin/follow-ups`), manajemen akun (`/admin/users`), audit log (`/admin/audit-logs`), serta pengaturan identitas Satker, kop surat, pejabat penandatangan PDF, dan upload logo resmi (`/admin/settings`).
+- **Operasional & Keamanan:** manajemen periode & ubah target responden (`/admin/periods`), moderasi respon anomali/spam (`/admin/responses`), kotak masuk kritik/saran & catatan tindak lanjut (`/admin/follow-ups`), manajemen akun termasuk reset password & ubah peran (`/admin/users`), ganti password akun pribadi & tombol hapus data simulasi sebelum go-live (`/admin/settings`), proteksi brute-force login, security HTTP headers, serta audit log (`/admin/audit-logs`).
 
 ---
 
@@ -72,7 +73,7 @@ Seluruh laporan tersedia di menu **Pusat 6+ Laporan** (`/admin/reports`) dengan 
 | **6** | **Kritik, Saran & Tindak Lanjut** | Rasio penyelesaian pengaduan (`Baru`, `Diproses`, `Selesai`) beserta daftar masukan masyarakat dan catatan realisasi perbaikan petugas. | PDF Resmi, Excel (`.xlsx`), Cetak |
 | **7** | **Data Mentah / Raw Data (Bonus)** | Matriks jawaban lengkap per responden (kode referensi, tanggal, unit, demografi, skor `U1..Un`, rata-rata, dan masukan) untuk verifikasi/audit. | PDF, Excel (`.xlsx`), CSV (UTF-8) |
 
-*Seluruh keluaran PDF otomatis menyertakan kop surat Satker, logo resmi (bila sudah diunggah di Pengaturan), metadata filter, blok tanda tangan pimpinan, dan penomoran halaman.*
+*Seluruh keluaran PDF otomatis menyertakan kop surat Satker, logo resmi (bila sudah diunggah di Pengaturan), metadata filter, blok tanda tangan pimpinan, dan penomoran halaman. Tersedia pula tombol **PDF Gabungan Anev (1-6)** untuk mengunduh Report 1 sampai Report 6 dalam satu berkas PDF utuh.*
 
 ---
 
@@ -277,10 +278,11 @@ Agar ponsel warga atau tablet Kiosk di jaringan Wi-Fi yang sama dapat membuka ap
 | Halaman | URL | Kegunaan |
 | :--- | :--- | :--- |
 | Portal Masyarakat | `http://localhost:3000` | Halaman utama pemilihan unit layanan untuk responden. |
+| Transparansi Hasil IKM | `http://localhost:3000/hasil-ikm` | Publikasi terbuka nilai IKM, mutu A/B/C/D, skor unsur, dan unit layanan. |
 | Form QR per Unit | `http://localhost:3000/s/satpas-sim` | Formulir langsung ke unit tertentu (`satpas-sim`, `skck`, `spkt`, `reskrim`, `lantas`). |
 | Mode Kiosk Tablet | `http://localhost:3000/kiosk/satpas-sim` | Mode layar sentuh di loket dengan reset otomatis 5 detik. |
 | Login Admin Panel | `http://localhost:3000/admin/login` | Masuk ke panel pengelola dan pusat laporan. |
-| Pusat 6+ Laporan | `http://localhost:3000/admin/reports` | Pratinjau dan ekspor PDF/Excel seluruh 6 laporan wajib + Raw Data. |
+| Pusat 6+ Laporan | `http://localhost:3000/admin/reports` | Pratinjau dan ekspor PDF/Excel (termasuk PDF Gabungan Anev 1-6) dan Raw Data. |
 
 ### Akun Awal Hasil Seed
 
@@ -296,7 +298,7 @@ Agar ponsel warga atau tablet Kiosk di jaringan Wi-Fi yang sama dapat membuka ap
 
 1. Masuk sebagai `superadmin`, buka **Pengaturan Satker** (`/admin/settings`).
 2. Ubah **Nama Satker**, **Alamat**, **Kop Surat Baris 1 & 2**, serta **Nama, Pangkat/NRP, dan Jabatan Pimpinan** untuk tanda tangan laporan PDF.
-3. Unggah **Logo Resmi Satker** (format PNG/JPG/WebP maksimal 2 MB) untuk menggantikan penanda placeholder `[LOGO]`.
+3. Unggah **Logo Resmi Satker** (format PNG atau JPG maksimal 2 MB) untuk menggantikan penanda placeholder `[LOGO]`.
 4. Buka **Unit Layanan & QR** (`/admin/units`) untuk menyesuaikan daftar loket dan mencetak poster QR Code.
 
 ---

@@ -1,10 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { signSessionToken, verifySessionToken } from "@/lib/auth/jwt";
 import { getSessionCookieOptions, isHttpsRequest } from "@/lib/auth/session";
+import {
+  checkLoginRateLimit,
+  recordFailedLoginAttempt,
+  resetAllLoginAttemptsForTest,
+} from "@/lib/security/login-rate-limit";
 import { POST as loginPost } from "@/app/api/auth/login/route";
 
 describe("Alur Autentikasi & Cookie Sesi HTTP Lokal vs HTTPS", () => {
+  beforeEach(() => {
+    resetAllLoginAttemptsForTest();
+  });
+
   it("menandatangani dan memverifikasi JWT session token dengan valid", async () => {
     const token = await signSessionToken({
       userId: "user-1",
@@ -49,5 +58,35 @@ describe("Alur Autentikasi & Cookie Sesi HTTP Lokal vs HTTPS", () => {
     expect(setCookie).toContain("esurvey_polri_session=");
     expect(setCookie).toContain("HttpOnly");
     expect(setCookie).not.toContain("Secure");
+  });
+
+  it("memblokir login sementara setelah 5 percobaan gagal (anti brute-force)", async () => {
+    const key = "test-ip:superadmin";
+    for (let i = 0; i < 5; i++) {
+      expect(checkLoginRateLimit(key).allowed).toBe(true);
+      recordFailedLoginAttempt(key);
+    }
+    const blocked = checkLoginRateLimit(key);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterMinutes).toBeGreaterThanOrEqual(1);
+
+    // Uji langsung lewat POST /api/auth/login dengan password salah 5x lalu cek ke-6 -> 429
+    for (let i = 0; i < 5; i++) {
+      const failReq = new NextRequest("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-real-ip": "10.0.0.99" },
+        body: JSON.stringify({ username: "operator", password: "salah-password" }),
+      });
+      const r = await loginPost(failReq);
+      expect(r.status).toBe(401);
+    }
+
+    const sixthReq = new NextRequest("http://localhost:3000/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-real-ip": "10.0.0.99" },
+      body: JSON.stringify({ username: "operator", password: "Operator#2026" }),
+    });
+    const r6 = await loginPost(sixthReq);
+    expect(r6.status).toBe(429);
   });
 });

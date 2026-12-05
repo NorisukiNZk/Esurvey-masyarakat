@@ -65,12 +65,18 @@ export default async function ThankYouPage({
             </p>
           ) : null}
 
-          <div className="pt-2">
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link
               href="/"
               className="w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-7 py-3 rounded-md bg-[#10243E] text-white text-base font-semibold hover:bg-[#1A365D] transition-colors"
             >
               Selesai dan Kembali ke Halaman Utama
+            </Link>
+            <Link
+              href="/hasil-ikm"
+              className="w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-6 py-3 rounded-md border border-[#10243E] bg-white text-[#10243E] text-base font-semibold hover:bg-[#F5F7FA] transition-colors"
+            >
+              Lihat Hasil IKM Terkini
             </Link>
           </div>
         </section>

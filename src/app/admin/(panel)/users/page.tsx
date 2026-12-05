@@ -19,14 +19,24 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const [open, setOpen] = useState(false);
+  // Modal Tambah Akun
+  const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>("OPERATOR");
   const [saving, setSaving] = useState(false);
   const [formErr, setFormErr] = useState<string | null>(null);
+
+  // Modal Ubah Peran / Reset Password
+  const [editing, setEditing] = useState<UserRow | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editRole, setEditRole] = useState<UserRole>("OPERATOR");
+  const [resetPassword, setResetPassword] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
+  const [editErr, setEditErr] = useState<string | null>(null);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -55,6 +65,7 @@ export default function AdminUsersPage() {
     e.preventDefault();
     setSaving(true);
     setFormErr(null);
+    setNotice(null);
     try {
       const res = await fetch("/api/admin/users", {
         method: "POST",
@@ -67,8 +78,9 @@ export default function AdminUsersPage() {
         setSaving(false);
         return;
       }
-      setOpen(false);
+      setCreateOpen(false);
       setSaving(false);
+      setNotice(`Akun ${json.data.username} berhasil ditambahkan.`);
       loadUsers();
     } catch {
       setFormErr("Koneksi terganggu.");
@@ -76,7 +88,61 @@ export default function AdminUsersPage() {
     }
   }
 
+  function openEditModal(u: UserRow) {
+    setEditing(u);
+    setEditName(u.name);
+    setEditRole(u.role);
+    setResetPassword("");
+    setEditErr(null);
+  }
+
+  async function handleUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    if (resetPassword && resetPassword.length < 8) {
+      setEditErr("Password baru minimal 8 karakter.");
+      return;
+    }
+
+    setEditSaving(true);
+    setEditErr(null);
+    setNotice(null);
+    try {
+      const payload: { name: string; role: UserRole; newPassword?: string } = {
+        name: editName.trim(),
+        role: editRole,
+      };
+      if (resetPassword) {
+        payload.newPassword = resetPassword;
+      }
+
+      const res = await fetch(`/api/admin/users/${editing.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setEditErr(json.error || "Gagal memperbarui akun.");
+        setEditSaving(false);
+        return;
+      }
+      setEditing(null);
+      setEditSaving(false);
+      setNotice(
+        resetPassword
+          ? `Akun ${editing.username} diperbarui dan password berhasil direset.`
+          : `Profil dan peran akun ${editing.username} berhasil diperbarui.`
+      );
+      loadUsers();
+    } catch {
+      setEditErr("Koneksi terganggu saat memperbarui akun.");
+      setEditSaving(false);
+    }
+  }
+
   async function toggleStatus(u: UserRow) {
+    setNotice(null);
     const res = await fetch(`/api/admin/users/${u.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -87,6 +153,9 @@ export default function AdminUsersPage() {
       setError(json.error || "Gagal mengubah status akun.");
       return;
     }
+    setNotice(
+      `Akun ${u.username} sekarang berstatus ${!u.isActive ? "Aktif" : "Nonaktif"}.`
+    );
     loadUsers();
   }
 
@@ -96,7 +165,7 @@ export default function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-bold text-[#10243E]">Pengguna &amp; Hak Akses (RBAC)</h1>
           <p className="mt-1 text-sm text-[#475569]">
-            Kelola akun Super Admin, Operator Satker, dan Pimpinan Evaluator.
+            Kelola akun Super Admin, Operator Satker, dan Pimpinan Evaluator termasuk perubahan peran dan reset password.
           </p>
         </div>
         <button
@@ -107,13 +176,22 @@ export default function AdminUsersPage() {
             setPassword("");
             setRole("OPERATOR");
             setFormErr(null);
-            setOpen(true);
+            setCreateOpen(true);
           }}
           className="min-h-[44px] px-4 py-2 rounded-md bg-[#9A4A06] text-white text-sm font-semibold hover:bg-[#7C3A04] cursor-pointer"
         >
           Tambah Pengguna
         </button>
       </div>
+
+      {notice ? (
+        <div
+          role="status"
+          className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-md px-4 py-3 text-sm font-semibold text-[#065F46]"
+        >
+          {notice}
+        </div>
+      ) : null}
 
       {loading ? (
         <LoadingState message="Memuat daftar pengguna..." />
@@ -146,13 +224,22 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="px-4 py-3 text-xs text-[#475569]">{formatDateId(u.createdAt)}</td>
                     <td className="px-4 py-3">
-                      <button
-                        type="button"
-                        onClick={() => toggleStatus(u)}
-                        className="min-h-[40px] px-3 py-1.5 rounded-md border border-[#64748B] text-xs font-semibold text-[#111827] hover:bg-[#F5F7FA] cursor-pointer"
-                      >
-                        {u.isActive ? "Nonaktifkan" : "Aktifkan"}
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(u)}
+                          className="min-h-[40px] px-3 py-1.5 rounded-md bg-[#10243E] text-white text-xs font-semibold hover:bg-[#1A365D] cursor-pointer"
+                        >
+                          Ubah / Reset Password
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleStatus(u)}
+                          className="min-h-[40px] px-3 py-1.5 rounded-md border border-[#64748B] text-xs font-semibold text-[#111827] hover:bg-[#F5F7FA] cursor-pointer"
+                        >
+                          {u.isActive ? "Nonaktifkan" : "Aktifkan"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -162,7 +249,8 @@ export default function AdminUsersPage() {
         </section>
       )}
 
-      <Modal open={open} title="Tambah Akun Pengelola" onClose={() => setOpen(false)}>
+      {/* Modal Tambah Akun */}
+      <Modal open={createOpen} title="Tambah Akun Pengelola" onClose={() => setCreateOpen(false)}>
         <form onSubmit={handleCreate} className="space-y-4">
           {formErr ? (
             <p className="text-sm text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded p-3">
@@ -228,7 +316,7 @@ export default function AdminUsersPage() {
           <div className="pt-2 flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setOpen(false)}
+              onClick={() => setCreateOpen(false)}
               className="min-h-[44px] px-4 py-2 rounded-md border border-[#64748B] text-sm font-semibold cursor-pointer"
             >
               Batal
@@ -239,6 +327,78 @@ export default function AdminUsersPage() {
               className="min-h-[44px] px-5 py-2 rounded-md bg-[#10243E] text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
               {saving ? "Menyimpan..." : "Simpan Akun"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Ubah Peran & Reset Password */}
+      <Modal
+        open={Boolean(editing)}
+        title={editing ? `Ubah Akun: ${editing.username}` : ""}
+        description="Kosongkan kolom password baru jika hanya ingin mengubah nama atau peran."
+        onClose={() => setEditing(null)}
+      >
+        <form onSubmit={handleUpdate} className="space-y-4">
+          {editErr ? (
+            <p className="text-sm text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded p-3">
+              {editErr}
+            </p>
+          ) : null}
+          <div>
+            <label htmlFor="ed-name" className="block text-xs font-semibold text-[#111827] mb-1">
+              Nama Lengkap
+            </label>
+            <input
+              id="ed-name"
+              required
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="ed-role" className="block text-xs font-semibold text-[#111827] mb-1">
+              Peran Hak Akses
+            </label>
+            <select
+              id="ed-role"
+              value={editRole}
+              onChange={(e) => setEditRole(e.target.value as UserRole)}
+              className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+            >
+              <option value="OPERATOR">Operator Satker</option>
+              <option value="PIMPINAN">Pimpinan / Evaluator</option>
+              <option value="SUPER_ADMIN">Super Admin</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="ed-pw" className="block text-xs font-semibold text-[#111827] mb-1">
+              Reset Password Baru (Opsional, minimal 8 karakter)
+            </label>
+            <input
+              id="ed-pw"
+              type="password"
+              value={resetPassword}
+              onChange={(e) => setResetPassword(e.target.value)}
+              placeholder="Kosongkan jika tidak mereset password"
+              className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] text-sm"
+            />
+          </div>
+          <div className="pt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="min-h-[44px] px-4 py-2 rounded-md border border-[#64748B] text-sm font-semibold cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={editSaving}
+              className="min-h-[44px] px-5 py-2 rounded-md bg-[#9A4A06] text-white text-sm font-semibold hover:bg-[#7C3A04] cursor-pointer disabled:opacity-60"
+            >
+              {editSaving ? "Menyimpan..." : "Simpan Perubahan"}
             </button>
           </div>
         </form>

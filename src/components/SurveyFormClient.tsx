@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AGE_GROUP_OPTIONS,
@@ -107,26 +107,56 @@ export function SurveyFormClient({
     [surveys, selectedSurveyId]
   );
 
+  const resetFormState = useCallback(() => {
+    setKioskResult(null);
+    setStep(1);
+    setQuestionIndex(0);
+    setViewAllQuestions(false);
+    setGender("");
+    setAgeGroup("");
+    setEducation("");
+    setOccupation("");
+    setQueueNumber("");
+    setAnswers({});
+    setFeedbackText("");
+    setErrorMsg(null);
+    setCountdown(5);
+  }, []);
+
   useEffect(() => {
     if (!kioskResult) return;
     if (countdown <= 0) {
-      setKioskResult(null);
-      setStep(1);
-      setQuestionIndex(0);
-      setGender("");
-      setAgeGroup("");
-      setEducation("");
-      setOccupation("");
-      setQueueNumber("");
-      setAnswers({});
-      setFeedbackText("");
-      setErrorMsg(null);
-      setCountdown(5);
+      resetFormState();
       return;
     }
     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
     return () => clearTimeout(timer);
-  }, [kioskResult, countdown]);
+  }, [kioskResult, countdown, resetFormState]);
+
+  // Mode Kiosk: auto-reset setelah 90 detik tanpa aktivitas jika warga meninggalkan tablet di tengah pengisian
+  const hasProgress =
+    step > 1 ||
+    Boolean(gender || ageGroup || education || occupation || queueNumber || feedbackText) ||
+    Object.keys(answers).length > 0;
+
+  useEffect(() => {
+    if (mode !== "KIOSK" || kioskResult || !hasProgress) return;
+    let inactivityTimer: ReturnType<typeof setTimeout>;
+    const restartTimer = () => {
+      clearTimeout(inactivityTimer);
+      inactivityTimer = setTimeout(() => {
+        resetFormState();
+      }, 90_000);
+    };
+    restartTimer();
+
+    const events: (keyof WindowEventMap)[] = ["pointerdown", "keydown", "touchstart", "input"];
+    events.forEach((ev) => window.addEventListener(ev, restartTimer, { passive: true }));
+    return () => {
+      clearTimeout(inactivityTimer);
+      events.forEach((ev) => window.removeEventListener(ev, restartTimer));
+    };
+  }, [mode, kioskResult, hasProgress, resetFormState]);
 
   if (!activeSurvey) {
     return (
@@ -306,6 +336,23 @@ export function SurveyFormClient({
       noValidate
     >
       {/* Header Konteks Layanan & Progres yang Jelas */}
+      {mode === "KIOSK" ? (
+        <div className="bg-[#10243E] text-white rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <span className="font-medium text-[#E2E8F0]">
+            Mode Kiosk Loket: otomatis reset jika 90 detik tanpa aktivitas.
+          </span>
+          {hasProgress ? (
+            <button
+              type="button"
+              onClick={resetFormState}
+              className="focus-on-dark min-h-[40px] px-3.5 py-1.5 rounded-md bg-[#FBBF24] text-[#10243E] font-bold hover:bg-[#F59E0B] cursor-pointer"
+            >
+              Mulai Ulang
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <section className="bg-white border border-[#CBD5E1] rounded-lg p-5 sm:p-6 space-y-4">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-md bg-[#10243E] text-[#FBBF24] flex items-center justify-center shrink-0">

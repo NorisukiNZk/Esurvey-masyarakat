@@ -23,7 +23,9 @@ export default function AdminPeriodsPage() {
   const [periods, setPeriods] = useState<PeriodRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
+  // Modal Tambah Periode
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [periodType, setPeriodType] = useState<"BULANAN" | "TRIWULAN" | "SEMESTER" | "TAHUNAN">(
@@ -37,6 +39,13 @@ export default function AdminPeriodsPage() {
   const [isActive, setIsActive] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formErr, setFormErr] = useState<string | null>(null);
+
+  // Modal Ubah Nama & Target Periode
+  const [editing, setEditing] = useState<PeriodRow | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editTarget, setEditTarget] = useState(150);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editErr, setEditErr] = useState<string | null>(null);
 
   const loadPeriods = useCallback(async () => {
     setLoading(true);
@@ -65,6 +74,7 @@ export default function AdminPeriodsPage() {
     e.preventDefault();
     setSaving(true);
     setFormErr(null);
+    setNotice(null);
     try {
       const res = await fetch("/api/admin/periods", {
         method: "POST",
@@ -88,6 +98,7 @@ export default function AdminPeriodsPage() {
       }
       setOpen(false);
       setSaving(false);
+      setNotice(`Periode "${json.data.name}" berhasil ditambahkan.`);
       loadPeriods();
     } catch {
       setFormErr("Koneksi terganggu.");
@@ -95,12 +106,52 @@ export default function AdminPeriodsPage() {
     }
   }
 
+  function openEdit(p: PeriodRow) {
+    setEditing(p);
+    setEditName(p.name);
+    setEditTarget(p.targetRespondents);
+    setEditErr(null);
+  }
+
+  async function handleUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    setEditSaving(true);
+    setEditErr(null);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/admin/periods/${editing.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: editName.trim(),
+          targetRespondents: Number(editTarget),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setEditErr(json.error || "Gagal memperbarui periode.");
+        setEditSaving(false);
+        return;
+      }
+      setEditing(null);
+      setEditSaving(false);
+      setNotice(`Periode "${json.data.name}" berhasil diperbarui (target ${json.data.targetRespondents}).`);
+      loadPeriods();
+    } catch {
+      setEditErr("Koneksi terganggu.");
+      setEditSaving(false);
+    }
+  }
+
   async function activatePeriod(id: string) {
+    setNotice(null);
     await fetch(`/api/admin/periods/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ isActive: true }),
     });
+    setNotice("Periode aktif berhasil diperbarui.");
     loadPeriods();
   }
 
@@ -126,6 +177,15 @@ export default function AdminPeriodsPage() {
         </button>
       </div>
 
+      {notice ? (
+        <div
+          role="status"
+          className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-md px-4 py-3 text-sm font-semibold text-[#065F46]"
+        >
+          {notice}
+        </div>
+      ) : null}
+
       {loading ? (
         <LoadingState message="Memuat daftar periode..." />
       ) : error ? (
@@ -144,7 +204,7 @@ export default function AdminPeriodsPage() {
                   <th className="px-4 py-3 font-semibold">Nama Periode</th>
                   <th className="px-4 py-3 font-semibold">Tipe</th>
                   <th className="px-4 py-3 font-semibold">Rentang Tanggal</th>
-                  <th className="px-4 py-3 font-semibold text-right">Target / Masuk</th>
+                  <th className="px-4 py-3 font-semibold text-right">Masuk / Target</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold">Aksi</th>
                 </tr>
@@ -166,19 +226,28 @@ export default function AdminPeriodsPage() {
                       <ActiveStatusBadge active={p.isActive} />
                     </td>
                     <td className="px-4 py-3">
-                      {!p.isActive ? (
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          onClick={() => activatePeriod(p.id)}
-                          className="min-h-[40px] px-3 py-1.5 rounded-md border border-[#10243E] text-[#10243E] text-xs font-semibold hover:bg-[#10243E] hover:text-white transition-colors cursor-pointer"
+                          onClick={() => openEdit(p)}
+                          className="min-h-[40px] px-3 py-1.5 rounded-md border border-[#64748B] bg-white text-[#111827] text-xs font-semibold hover:bg-[#F5F7FA] cursor-pointer"
                         >
-                          Jadikan Aktif
+                          Ubah Target
                         </button>
-                      ) : (
-                        <span className="text-xs font-semibold text-[#065F46]">
-                          Sedang Berjalan
-                        </span>
-                      )}
+                        {!p.isActive ? (
+                          <button
+                            type="button"
+                            onClick={() => activatePeriod(p.id)}
+                            className="min-h-[40px] px-3 py-1.5 rounded-md bg-[#10243E] text-white text-xs font-semibold hover:bg-[#1A365D] transition-colors cursor-pointer"
+                          >
+                            Jadikan Aktif
+                          </button>
+                        ) : (
+                          <span className="text-xs font-semibold text-[#065F46]">
+                            Sedang Berjalan
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -188,6 +257,7 @@ export default function AdminPeriodsPage() {
         </section>
       )}
 
+      {/* Modal Tambah Periode */}
       <Modal open={open} title="Tambah Periode Survei" onClose={() => setOpen(false)}>
         <form onSubmit={handleCreate} className="space-y-4">
           {formErr ? (
@@ -324,6 +394,64 @@ export default function AdminPeriodsPage() {
               className="min-h-[44px] px-5 py-2 rounded-md bg-[#10243E] text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
             >
               {saving ? "Menyimpan..." : "Simpan Periode"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal Ubah Nama & Target Periode */}
+      <Modal
+        open={Boolean(editing)}
+        title={editing ? `Ubah Periode: ${editing.name}` : ""}
+        onClose={() => setEditing(null)}
+      >
+        <form onSubmit={handleUpdate} className="space-y-4">
+          {editErr ? (
+            <p className="text-sm text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded p-3">
+              {editErr}
+            </p>
+          ) : null}
+          <div>
+            <label htmlFor="ep-name" className="block text-xs font-semibold text-[#111827] mb-1">
+              Nama Periode
+            </label>
+            <input
+              id="ep-name"
+              required
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="ep-target" className="block text-xs font-semibold text-[#111827] mb-1">
+              Target Jumlah Responden
+            </label>
+            <input
+              id="ep-target"
+              type="number"
+              min={1}
+              max={100000}
+              required
+              value={editTarget}
+              onChange={(e) => setEditTarget(Number(e.target.value))}
+              className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] text-sm"
+            />
+          </div>
+          <div className="pt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="min-h-[44px] px-4 py-2 rounded-md border border-[#64748B] text-sm font-semibold cursor-pointer"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={editSaving}
+              className="min-h-[44px] px-5 py-2 rounded-md bg-[#9A4A06] text-white text-sm font-semibold hover:bg-[#7C3A04] cursor-pointer disabled:opacity-60"
+            >
+              {editSaving ? "Menyimpan..." : "Simpan Perubahan"}
             </button>
           </div>
         </form>

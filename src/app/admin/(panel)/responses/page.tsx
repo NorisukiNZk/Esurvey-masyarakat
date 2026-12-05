@@ -40,6 +40,10 @@ export default function AdminResponsesPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [unitFilter, setUnitFilter] = useState("ALL");
+  const [surveyFilter, setSurveyFilter] = useState("ALL");
+  const [units, setUnits] = useState<{ id: string; code: string; name: string }[]>([]);
+  const [surveys, setSurveys] = useState<{ id: string; code: string; title: string }[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,12 +51,29 @@ export default function AdminResponsesPage() {
 
   const canModerate = session?.role === "SUPER_ADMIN" || session?.role === "OPERATOR";
 
+  useEffect(() => {
+    Promise.all([fetch("/api/admin/units"), fetch("/api/admin/surveys")])
+      .then(async ([uRes, sRes]) => {
+        if (uRes.ok) {
+          const uJson = await uRes.json();
+          setUnits(Array.isArray(uJson.data) ? uJson.data : []);
+        }
+        if (sRes.ok) {
+          const sJson = await sRes.json();
+          setSurveys(Array.isArray(sJson.data) ? sJson.data : []);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const loadResponses = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const p = new URLSearchParams({ page: String(page), pageSize: "20" });
       if (statusFilter !== "ALL") p.set("status", statusFilter);
+      if (unitFilter !== "ALL") p.set("serviceUnitId", unitFilter);
+      if (surveyFilter !== "ALL") p.set("surveyId", surveyFilter);
       if (search.trim()) p.set("search", search.trim());
 
       const [rRes, mRes] = await Promise.all([
@@ -75,7 +96,7 @@ export default function AdminResponsesPage() {
       setError("Koneksi terganggu saat memuat data responden.");
       setLoading(false);
     }
-  }, [page, statusFilter, search]);
+  }, [page, statusFilter, unitFilter, surveyFilter, search]);
 
   useEffect(() => {
     loadResponses();
@@ -100,7 +121,7 @@ export default function AdminResponsesPage() {
         </p>
       </div>
 
-      <section className="bg-white border border-[#CBD5E1] rounded-lg p-4 flex flex-col sm:flex-row gap-3">
+      <section className="bg-white border border-[#CBD5E1] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <input
           type="search"
           value={search}
@@ -108,9 +129,41 @@ export default function AdminResponsesPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          placeholder="Cari kode referensi, nomor antrean, atau isi saran..."
-          className="flex-1 min-h-[44px] px-3.5 py-2 rounded-md border border-[#64748B] text-sm"
+          placeholder="Cari kode ref, no. antrean, atau saran..."
+          className="min-h-[44px] px-3.5 py-2 rounded-md border border-[#64748B] text-sm"
         />
+        <select
+          aria-label="Filter unit layanan"
+          value={unitFilter}
+          onChange={(e) => {
+            setUnitFilter(e.target.value);
+            setPage(1);
+          }}
+          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+        >
+          <option value="ALL">Semua Unit Layanan</option>
+          {units.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name} ({u.code})
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter instrumen survei"
+          value={surveyFilter}
+          onChange={(e) => {
+            setSurveyFilter(e.target.value);
+            setPage(1);
+          }}
+          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+        >
+          <option value="ALL">Semua Instrumen Survei</option>
+          {surveys.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title}
+            </option>
+          ))}
+        </select>
         <select
           aria-label="Filter status validasi"
           value={statusFilter}
@@ -118,7 +171,7 @@ export default function AdminResponsesPage() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="sm:w-52 min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
         >
           <option value="ALL">Semua Status Validasi</option>
           <option value="VALID">Valid (Dihitung)</option>

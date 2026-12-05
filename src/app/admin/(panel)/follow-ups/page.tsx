@@ -28,6 +28,8 @@ export default function AdminFollowUpsPage() {
   const [session, setSession] = useState<SessionPayload | null>(null);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [unitFilter, setUnitFilter] = useState("ALL");
+  const [units, setUnits] = useState<{ id: string; code: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +41,17 @@ export default function AdminFollowUpsPage() {
 
   const canHandle = session?.role === "SUPER_ADMIN" || session?.role === "OPERATOR";
 
+  useEffect(() => {
+    fetch("/api/admin/units")
+      .then(async (res) => {
+        if (res.ok) {
+          const json = await res.json();
+          setUnits(Array.isArray(json.data) ? json.data : []);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const loadFollowUps = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -46,6 +59,7 @@ export default function AdminFollowUpsPage() {
       const p = new URLSearchParams();
       if (statusFilter !== "ALL") p.set("status", statusFilter);
       if (categoryFilter !== "ALL") p.set("category", categoryFilter);
+      if (unitFilter !== "ALL") p.set("serviceUnitId", unitFilter);
       const [fRes, mRes] = await Promise.all([
         fetch(`/api/admin/follow-ups?${p.toString()}`),
         fetch("/api/auth/me"),
@@ -64,7 +78,7 @@ export default function AdminFollowUpsPage() {
       setError("Koneksi terganggu.");
       setLoading(false);
     }
-  }, [statusFilter, categoryFilter]);
+  }, [statusFilter, categoryFilter, unitFilter]);
 
   useEffect(() => {
     loadFollowUps();
@@ -106,7 +120,21 @@ export default function AdminFollowUpsPage() {
         </p>
       </div>
 
-      <section className="bg-white border border-[#CBD5E1] rounded-lg p-4 flex flex-col sm:flex-row gap-3">
+      <section className="bg-white border border-[#CBD5E1] rounded-lg p-4 flex flex-col sm:flex-row flex-wrap gap-3">
+        <select
+          aria-label="Filter unit layanan"
+          value={unitFilter}
+          onChange={(e) => setUnitFilter(e.target.value)}
+          className="sm:w-56 min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+        >
+          <option value="ALL">Semua Unit Layanan</option>
+          {units.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name} ({u.code})
+            </option>
+          ))}
+        </select>
+
         <select
           aria-label="Filter status tindak lanjut"
           value={statusFilter}

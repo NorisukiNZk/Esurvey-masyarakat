@@ -463,14 +463,15 @@ export default function AdminUnitsPage() {
                 <IconDownload className="w-4 h-4" />
                 Unduh PNG
               </a>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md bg-[#10243E] text-white text-sm font-semibold hover:bg-[#1A365D] cursor-pointer"
+              <a
+                href={`/admin/units/${qrData.unit.id}/poster?mode=${qrMode}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-md bg-[#10243E] text-white text-sm font-semibold hover:bg-[#1A365D]"
               >
                 <IconPrinter className="w-4 h-4" />
-                Cetak Poster
-              </button>
+                Cetak Poster A4
+              </a>
             </div>
           ) : null}
         </div>

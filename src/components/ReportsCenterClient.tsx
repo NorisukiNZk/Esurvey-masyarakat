@@ -133,6 +133,7 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
 
   const currentCatalog = REPORT_CATALOG.find((r) => r.id === activeTab)!;
   const pdfUrl = `/api/admin/reports/${activeTab}/export?${buildQueryString({ format: "pdf" })}`;
+  const bundlePdfUrl = `/api/admin/reports/complete-bundle/export?${buildQueryString()}`;
   const excelUrl = `/api/admin/reports/${activeTab}/export?${buildQueryString({ format: "xlsx" })}`;
   const csvUrl = `/api/admin/reports/raw-data/export?${buildQueryString({ format: "csv" })}`;
 
@@ -159,18 +160,25 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
 
         <div className="flex flex-wrap gap-2">
           <a
-            href={pdfUrl}
+            href={bundlePdfUrl}
             className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-[#10243E] text-white text-sm font-semibold hover:bg-[#1A365D] transition-colors"
           >
+            <IconDownload className="w-4 h-4 text-[#FBBF24]" />
+            PDF Gabungan Anev (1-6)
+          </a>
+          <a
+            href={pdfUrl}
+            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md border border-[#10243E] bg-white text-[#10243E] text-sm font-semibold hover:bg-[#F5F7FA] transition-colors"
+          >
             <IconDownload className="w-4 h-4" />
-            Unduh PDF Resmi
+            PDF Tab Ini
           </a>
           <a
             href={excelUrl}
             className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-md bg-[#9A4A06] text-white text-sm font-semibold hover:bg-[#7C3A04] transition-colors"
           >
             <IconDownload className="w-4 h-4" />
-            Unduh Excel (.xlsx)
+            Excel (.xlsx)
           </a>
           {activeTab === "raw-data" ? (
             <a

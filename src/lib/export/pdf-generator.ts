@@ -39,17 +39,27 @@ function drawLetterhead(doc: jsPDF, setting: SatkerSetting, reportTitle: string,
   const marginX = 14;
   let y = 14;
 
-  // Logo opsional jika sudah diunggah admin
+  // Logo opsional jika sudah diunggah admin (mendukung path /api/uploads/... maupun /uploads/...)
   if (setting.logoPath) {
-    const absLogo = path.join(process.cwd(), "public", setting.logoPath.replace(/^\//, ""));
+    const fileName = path.basename(setting.logoPath);
+    const absLogo = path.join(process.cwd(), "public", "uploads", fileName);
     if (fs.existsSync(absLogo)) {
       try {
         const ext = path.extname(absLogo).toLowerCase();
-        const imgType = ext === ".png" ? "PNG" : "JPEG";
-        const imgData = fs.readFileSync(absLogo).toString("base64");
-        doc.addImage(`data:image/${imgType.toLowerCase()};base64,${imgData}`, imgType, marginX, 12, 18, 18);
+        if (ext === ".png" || ext === ".jpg" || ext === ".jpeg") {
+          const imgType = ext === ".png" ? "PNG" : "JPEG";
+          const imgData = fs.readFileSync(absLogo).toString("base64");
+          doc.addImage(
+            `data:image/${imgType.toLowerCase()};base64,${imgData}`,
+            imgType,
+            marginX,
+            12,
+            18,
+            18
+          );
+        }
       } catch {
-        // Lewati jika format gambar tidak didukung jsPDF
+        // Lewati jika berkas gambar rusak
       }
     }
   }
@@ -452,6 +462,204 @@ export function generateReportPdfBuffer(
 
   const arrayBuffer = doc.output("arraybuffer");
   return Buffer.from(arrayBuffer);
+}
+
+export interface CompleteBundleData {
+  r1: Report1Data;
+  r2: Report2Data;
+  r3: Report3Data;
+  r4: Report4Data;
+  r5: Report5Data;
+  r6: Report6Data;
+}
+
+function addSectionHeading(doc: jsPDF, title: string, fallbackY: number): number {
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const lastTable = (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable;
+  let y = (lastTable?.finalY ?? fallbackY) + 10;
+  if (y > pageHeight - 40) {
+    doc.addPage();
+    y = 20;
+  }
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(...NAVY);
+  doc.text(title, 14, y);
+  return y + 4;
+}
+
+/**
+ * Menghasilkan 1 dokumen PDF utuh Laporan Lengkap Anev (Gabungan Report 1 sampai Report 6)
+ * dengan kop surat resmi, penomoran halaman berkelanjutan, dan blok tanda tangan pimpinan.
+ */
+export function generateCompleteBundlePdfBuffer(
+  bundle: CompleteBundleData,
+  setting: SatkerSetting
+): Buffer {
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const startY = drawLetterhead(
+    doc,
+    setting,
+    "LAPORAN LENGKAP ANALISIS DAN EVALUASI (ANEV) E-SURVEY POLRI",
+    bundle.r1.meta
+  );
+
+  const tableBase = {
+    headStyles: { fillColor: NAVY, textColor: [255, 255, 255] as [number, number, number], fontSize: 8 },
+    bodyStyles: { textColor: TEXT_DARK, fontSize: 7.5 },
+    alternateRowStyles: { fillColor: ROW_ALT },
+    margin: { left: 14, right: 14 },
+  };
+
+  // BAB I: Report 1 Rekapitulasi IKM
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(...NAVY);
+  doc.text("BAB I. REKAPITULASI INDEKS KEPUASAN MASYARAKAT (REPORT 1)", 14, startY);
+  autoTable(doc, {
+    ...tableBase,
+    startY: startY + 3,
+    head: [["Indikator Evaluasi", "Nilai"]],
+    body: [
+      ["Total Responden Valid", `${bundle.r1.meta.totalRespondents} orang`],
+      ["Jumlah Unsur Pelayanan", `${bundle.r1.summary.elementCount} unsur`],
+      ["Nilai Rata-Rata (NRR)", formatDecimalId(bundle.r1.summary.nrrAverage, 4)],
+      ["NRR Tertimbang", formatDecimalId(bundle.r1.summary.nrrWeightedTotal, 4)],
+      ["Nilai IKM Konversi (25 - 100)", formatDecimalId(bundle.r1.summary.ikmScore, 2)],
+      [
+        "Predikat Mutu & Kinerja",
+        bundle.r1.summary.mutu
+          ? `${bundle.r1.summary.mutu.grade} (${bundle.r1.summary.mutu.label})`
+          : "Belum ada data",
+      ],
+    ],
+  });
+
+  // BAB II: Report 2 Analisis Unsur
+  const y2 = addSectionHeading(doc, "BAB II. ANALISIS PER UNSUR PELAYANAN (REPORT 2)", startY);
+  autoTable(doc, {
+    ...tableBase,
+    startY: y2,
+    head: [["Rank", "Kode", "Unsur Pelayanan", "Skor 1", "Skor 2", "Skor 3", "Skor 4", "Konversi", "Mutu"]],
+    body:
+      bundle.r2.rankedElements.length > 0
+        ? bundle.r2.rankedElements.map((el) => [
+            String(el.rank),
+            el.elementCode,
+            el.elementName,
+            `${el.distribution.score1} (${el.distribution.pct1}%)`,
+            `${el.distribution.score2} (${el.distribution.pct2}%)`,
+            `${el.distribution.score3} (${el.distribution.pct3}%)`,
+            `${el.distribution.score4} (${el.distribution.pct4}%)`,
+            formatDecimalId(el.convertedScore, 2),
+            el.mutu ? el.mutu.grade : "-",
+          ])
+        : [["-", "-", "Belum ada data unsur.", "-", "-", "-", "-", "-", "-"]],
+  });
+
+  // BAB III: Report 3 Perbandingan Unit Layanan
+  const y3 = addSectionHeading(doc, "BAB III. PERBANDINGAN & PERINGKAT UNIT LAYANAN (REPORT 3)", y2);
+  autoTable(doc, {
+    ...tableBase,
+    startY: y3,
+    head: [["Rank", "Unit Layanan", "Responden", "NRR", "IKM", "Mutu", "Selisih", "Unsur Terendah"]],
+    body: bundle.r3.units.map((u) => [
+      String(u.rank),
+      `${u.unitName} (${u.unitCode})`,
+      String(u.respondentCount),
+      u.respondentCount > 0 ? formatDecimalId(u.nrrAverage, 3) : "-",
+      u.respondentCount > 0 ? formatDecimalId(u.ikmScore, 2) : "-",
+      u.mutu ? u.mutu.grade : "-",
+      u.gapFromSatkerAvg !== null
+        ? `${u.gapFromSatkerAvg >= 0 ? "+" : ""}${formatDecimalId(u.gapFromSatkerAvg, 2)}`
+        : "-",
+      u.weakestElementCode
+        ? `${u.weakestElementCode} (${formatDecimalId(u.weakestElementScore ?? 0, 2)})`
+        : "-",
+    ]),
+  });
+
+  // BAB IV: Report 4 Tren Kinerja Periodik
+  const y4 = addSectionHeading(doc, "BAB IV. TREN KINERJA PERIODIK (REPORT 4)", y3);
+  autoTable(doc, {
+    ...tableBase,
+    startY: y4,
+    head: [["Periode", "Responden", "NRR", "Nilai IKM", "Mutu", "Perubahan"]],
+    body:
+      bundle.r4.series.length > 0
+        ? bundle.r4.series.map((s) => [
+            s.label,
+            String(s.respondentCount),
+            formatDecimalId(s.nrrAverage, 3),
+            formatDecimalId(s.ikmScore, 2),
+            s.mutu ? `${s.mutu.grade} (${s.mutu.label})` : "-",
+            s.deltaFromPrevious !== null
+              ? `${s.deltaFromPrevious >= 0 ? "+" : ""}${formatDecimalId(s.deltaFromPrevious, 2)}`
+              : "Periode dasar",
+          ])
+        : [["Belum ada data tren.", "-", "-", "-", "-", "-"]],
+  });
+
+  // BAB V: Report 5 Demografi & Capaian Target
+  const y5 = addSectionHeading(doc, "BAB V. DEMOGRAFI & CAPAIAN TARGET RESPONDEN (REPORT 5)", y4);
+  autoTable(doc, {
+    ...tableBase,
+    startY: y5,
+    head: [["Kelompok Demografi", "Kategori", "Jumlah", "Persentase"]],
+    body: [
+      [
+        "Target Sampel",
+        `Tercapai ${bundle.r5.targetProgress.actual} / ${bundle.r5.targetProgress.target}`,
+        String(bundle.r5.targetProgress.actual),
+        `${formatDecimalId(bundle.r5.targetProgress.percentage, 1)}%`,
+      ],
+      ...bundle.r5.byGender.map((g) => ["Jenis Kelamin", g.label, String(g.count), `${formatDecimalId(g.percentage, 1)}%`]),
+      ...bundle.r5.byAgeGroup.map((a) => ["Kelompok Usia", a.label, String(a.count), `${formatDecimalId(a.percentage, 1)}%`]),
+      ...bundle.r5.byEducation.map((e) => ["Pendidikan", e.label, String(e.count), `${formatDecimalId(e.percentage, 1)}%`]),
+      ...bundle.r5.byOccupation.map((o) => ["Pekerjaan", o.label, String(o.count), `${formatDecimalId(o.percentage, 1)}%`]),
+    ],
+  });
+
+  // BAB VI: Report 6 Kritik, Saran & Tindak Lanjut
+  const y6 = addSectionHeading(doc, "BAB VI. KRITIK, SARAN & TINDAK LANJUT (REPORT 6)", y5);
+  autoTable(doc, {
+    ...tableBase,
+    startY: y6,
+    head: [["Total Masukan", "Baru", "Diproses", "Selesai", "Rasio Penyelesaian"]],
+    body: [
+      [
+        String(bundle.r6.counts.total),
+        String(bundle.r6.counts.baru),
+        String(bundle.r6.counts.diproses),
+        String(bundle.r6.counts.selesai),
+        `${formatDecimalId(bundle.r6.counts.completionRate, 1)}%`,
+      ],
+    ],
+  });
+
+  const y6Detail =
+    ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? y6) + 5;
+  autoTable(doc, {
+    ...tableBase,
+    startY: y6Detail,
+    head: [["Tanggal", "Unit", "Kategori", "Masukan Masyarakat", "Status", "Realisasi Tindak Lanjut"]],
+    body:
+      bundle.r6.items.length > 0
+        ? bundle.r6.items.slice(0, 60).map((item) => [
+            formatDateId(item.submittedAt),
+            item.serviceUnitName,
+            item.categoryLabel,
+            item.feedbackText,
+            item.statusLabel,
+            item.actionNotes ?? "Belum ada catatan tindak lanjut",
+          ])
+        : [["-", "-", "-", "Belum ada kritik atau saran pada filter ini.", "-", "-"]],
+  });
+
+  drawSignatureBlock(doc, setting);
+  drawFooters(doc, setting);
+
+  return Buffer.from(doc.output("arraybuffer"));
 }
 
 export function isValidReportType(value: string): value is ReportTypeId {
