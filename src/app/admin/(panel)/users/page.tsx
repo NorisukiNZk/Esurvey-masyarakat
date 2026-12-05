@@ -15,8 +15,16 @@ interface UserRow {
   createdAt: string;
 }
 
+interface PendingResetRequest {
+  id: string;
+  userId: string;
+  summary: string;
+  createdAt: string;
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [resetRequests, setResetRequests] = useState<PendingResetRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -50,6 +58,7 @@ export default function AdminUsersPage() {
         return;
       }
       setUsers(json.data);
+      setResetRequests(Array.isArray(json.resetRequests) ? json.resetRequests : []);
       setLoading(false);
     } catch {
       setError("Koneksi terganggu.");
@@ -191,6 +200,51 @@ export default function AdminUsersPage() {
         >
           {notice}
         </div>
+      ) : null}
+
+      {resetRequests.length > 0 ? (
+        <section
+          aria-label="Permohonan Reset Kata Sandi Menunggu"
+          className="bg-[#FFFBEB] border border-[#FDE68A] border-l-4 border-l-[#9A4A06] rounded-lg p-4 sm:p-5 space-y-3"
+        >
+          <div>
+            <p className="text-xs font-bold tracking-wider text-[#9A4A06] uppercase">
+              Permohonan Reset Kata Sandi ({resetRequests.length} menunggu)
+            </p>
+            <p className="mt-0.5 text-xs sm:text-sm text-[#92400E]">
+              Verifikasi identitas pemohon di bawah ini, lalu tetapkan kata sandi baru agar antrean otomatis terselesaikan.
+            </p>
+          </div>
+          <ul className="space-y-2.5">
+            {resetRequests.map((req) => {
+              const targetUser = users.find((u) => u.id === req.userId);
+              return (
+                <li
+                  key={req.id}
+                  className="bg-white border border-[#FDE68A] rounded-md p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-semibold text-[#111827] leading-snug">
+                      {req.summary}
+                    </p>
+                    <p className="text-xs text-[#475569]">
+                      Diajukan pada {formatDateId(req.createdAt)}
+                    </p>
+                  </div>
+                  {targetUser ? (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(targetUser)}
+                      className="shrink-0 min-h-[40px] px-3.5 py-2 rounded-md bg-[#9A4A06] text-white text-xs font-semibold hover:bg-[#7C3A04] cursor-pointer"
+                    >
+                      Reset Password {targetUser.username}
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ) : null}
 
       {loading ? (

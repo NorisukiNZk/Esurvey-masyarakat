@@ -287,16 +287,14 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
                     setActiveTab(rep.id);
                   }
                 }}
-                className={`inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-md text-xs sm:text-sm font-semibold border whitespace-nowrap transition-colors cursor-pointer ${
-                  active
+                className={`inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-md text-xs sm:text-sm font-semibold border whitespace-nowrap transition-colors cursor-pointer ${active
                     ? "bg-[#10243E] text-white border-[#10243E]"
                     : "bg-white text-[#111827] border-transparent hover:bg-[#F5F7FA] hover:border-[#CBD5E1]"
-                }`}
+                  }`}
               >
                 <span
-                  className={`inline-flex items-center justify-center w-6 h-6 rounded text-[11px] font-bold tabular-nums ${
-                    active ? "bg-[#FBBF24] text-[#10243E]" : "bg-[#EEF2F6] text-[#10243E]"
-                  }`}
+                  className={`inline-flex items-center justify-center w-6 h-6 rounded text-[11px] font-bold tabular-nums ${active ? "bg-[#FBBF24] text-[#10243E]" : "bg-[#EEF2F6] text-[#10243E]"
+                    }`}
                 >
                   0{rep.number}
                 </span>
@@ -477,11 +475,10 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
                   key={opt.value}
                   type="button"
                   onClick={() => setGroupBy(opt.value)}
-                  className={`min-h-[40px] px-3.5 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
-                    groupBy === opt.value
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${groupBy === opt.value
                       ? "bg-[#10243E] text-white border-[#10243E]"
                       : "bg-white text-[#111827] border-[#CBD5E1] hover:border-[#10243E]"
-                  }`}
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -1028,11 +1025,10 @@ function Report3View({ data }: { data: Report3Data }) {
                 >
                   <td className="px-4 py-3 text-center">
                     <span
-                      className={`inline-flex items-center justify-center min-w-[32px] px-2 py-0.5 rounded text-xs font-bold tabular-nums ${
-                        u.rank === 1
+                      className={`inline-flex items-center justify-center min-w-[32px] px-2 py-0.5 rounded text-xs font-bold tabular-nums ${u.rank === 1
                           ? "bg-[#10243E] text-[#FBBF24]"
                           : "bg-[#EEF2F6] text-[#10243E]"
-                      }`}
+                        }`}
                     >
                       #{u.rank}
                     </span>
@@ -1118,13 +1114,12 @@ function Report4View({ data }: { data: Report4Data }) {
         <div className="bg-[#F5F7FA] border border-[#CBD5E1] rounded-lg p-5">
           <p className="text-xs text-[#475569]">Perubahan Keseluruhan ({first.label} ke {latest.label})</p>
           <p
-            className={`mt-1.5 text-2xl sm:text-3xl font-bold tabular-nums ${
-              overallDelta === null
+            className={`mt-1.5 text-2xl sm:text-3xl font-bold tabular-nums ${overallDelta === null
                 ? "text-[#10243E]"
                 : overallDelta >= 0
                   ? "text-[#065F46]"
                   : "text-[#B91C1C]"
-            }`}
+              }`}
           >
             {overallDelta === null
               ? "Periode Tunggal"
@@ -1371,9 +1366,8 @@ function Report6View({ data }: { data: Report6Data }) {
                 {data.items.map((item, idx) => (
                   <tr
                     key={item.id}
-                    className={`${
-                      idx % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
-                    } hover:bg-[#EEF2F6] align-top`}
+                    className={`${idx % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
+                      } hover:bg-[#EEF2F6] align-top`}
                   >
                     <td className="px-4 py-3 whitespace-nowrap">
                       <p className="font-semibold text-[#111827]">{formatDateId(item.submittedAt)}</p>
@@ -1470,9 +1464,8 @@ function Report7View({ data }: { data: Report7Data }) {
                 className={idx % 2 === 1 ? "bg-[#F8FAFC] hover:bg-[#EEF2F6]" : "bg-white hover:bg-[#EEF2F6]"}
               >
                 <td
-                  className={`sticky left-0 z-10 px-3 py-2 font-semibold text-[#10243E] whitespace-nowrap tabular-nums border-r border-[#EEF2F6] ${
-                    idx % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
-                  }`}
+                  className={`sticky left-0 z-10 px-3 py-2 font-semibold text-[#10243E] whitespace-nowrap tabular-nums border-r border-[#EEF2F6] ${idx % 2 === 1 ? "bg-[#F8FAFC]" : "bg-white"
+                    }`}
                 >
                   {row.referenceCode}
                 </td>

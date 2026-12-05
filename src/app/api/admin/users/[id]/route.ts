@@ -72,6 +72,16 @@ export async function PATCH(
       summary: `Memperbarui akun ${updated.username} (peran: ${updated.role}, aktif: ${updated.isActive ? "Ya" : "Tidak"}).`,
     });
 
+    if (parsed.data.newPassword) {
+      await recordAuditLog({
+        userId: session.userId,
+        action: "PASSWORD_RESET_COMPLETED",
+        entityType: "User",
+        entityId: updated.id,
+        summary: `Super Admin menyelesaikan reset kata sandi untuk akun ${updated.username}.`,
+      });
+    }
+
     return NextResponse.json({ data: updated });
   } catch (err) {
     console.error("Error PATCH /api/admin/users/[id]:", err);

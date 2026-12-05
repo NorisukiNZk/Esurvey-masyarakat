@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import bcrypt from "bcryptjs";
 import { NextRequest } from "next/server";
 import { signSessionToken, verifySessionToken } from "@/lib/auth/jwt";
 import { getSessionCookieOptions, isHttpsRequest } from "@/lib/auth/session";
@@ -8,6 +9,8 @@ import {
   resetAllLoginAttemptsForTest,
 } from "@/lib/security/login-rate-limit";
 import { POST as loginPost } from "@/app/api/auth/login/route";
+import { POST as forgotPost } from "@/app/api/auth/forgot-password/route";
+import { prisma } from "@/lib/prisma";
 
 describe("Alur Autentikasi & Cookie Sesi HTTP Lokal vs HTTPS", () => {
   beforeEach(() => {
@@ -46,18 +49,36 @@ describe("Alur Autentikasi & Cookie Sesi HTTP Lokal vs HTTPS", () => {
   });
 
   it("endpoint POST /api/auth/login mengembalikan 200 dan header Set-Cookie valid di HTTP lokal", async () => {
-    const req = new NextRequest("http://localhost:3000/api/auth/login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ username: "superadmin", password: "AdminPolri#2026" }),
+    const testUsername = `vitest_auth_${Date.now()}`;
+    const testPassword = "TestPassword#2026";
+    const passwordHash = await bcrypt.hash(testPassword, 10);
+    const created = await prisma.user.create({
+      data: {
+        name: "Akun Uji Otomatis",
+        username: testUsername,
+        passwordHash,
+        role: "OPERATOR",
+        isActive: true,
+      },
     });
 
-    const res = await loginPost(req);
-    expect(res.status).toBe(200);
-    const setCookie = res.headers.get("set-cookie") || "";
-    expect(setCookie).toContain("esurvey_polri_session=");
-    expect(setCookie).toContain("HttpOnly");
-    expect(setCookie).not.toContain("Secure");
+    try {
+      const req = new NextRequest("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ username: testUsername, password: testPassword }),
+      });
+
+      const res = await loginPost(req);
+      expect(res.status).toBe(200);
+      const setCookie = res.headers.get("set-cookie") || "";
+      expect(setCookie).toContain("esurvey_polri_session=");
+      expect(setCookie).toContain("HttpOnly");
+      expect(setCookie).not.toContain("Secure");
+    } finally {
+      await prisma.auditLog.deleteMany({ where: { userId: created.id } });
+      await prisma.user.delete({ where: { id: created.id } });
+    }
   });
 
   it("memblokir login sementara setelah 5 percobaan gagal (anti brute-force)", async () => {
@@ -88,5 +109,68 @@ describe("Alur Autentikasi & Cookie Sesi HTTP Lokal vs HTTPS", () => {
     });
     const r6 = await loginPost(sixthReq);
     expect(r6.status).toBe(429);
+  });
+
+  it("endpoint POST /api/auth/forgot-password mencatat permohonan reset & menerapkan anti-enumerasi", async () => {
+    const testUsername = `vitest_reset_${Date.now()}`;
+    const created = await prisma.user.create({
+      data: {
+        name: "Petugas Uji Reset",
+        username: testUsername,
+        passwordHash: await bcrypt.hash("Sementara#2026", 10),
+        role: "OPERATOR",
+        isActive: true,
+      },
+    });
+
+    try {
+      const validReq = new NextRequest("http://localhost:3000/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-real-ip": "10.0.0.105" },
+        body: JSON.stringify({
+          username: testUsername,
+          contactNote: "Uji otomatis unit test - Loket SKCK",
+        }),
+      });
+      const res1 = await forgotPost(validReq);
+      expect(res1.status).toBe(200);
+      const json1 = await res1.json();
+      expect(json1.data.ticketCode).toMatch(/^RST-[A-F0-9]{6}$/);
+
+      const logged = await prisma.auditLog.findFirst({
+        where: {
+          action: "PASSWORD_RESET_REQUEST",
+          entityId: created.id,
+          summary: { contains: json1.data.ticketCode },
+        },
+      });
+      expect(logged).not.toBeNull();
+
+      // Username tidak dikenal tetap merespons 200 seragam (anti-enumerasi)
+      const unknownReq = new NextRequest("http://localhost:3000/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-real-ip": "10.0.0.105" },
+        body: JSON.stringify({
+          username: "akun_tidak_terdaftar_xyz",
+          contactNote: "Catatan uji coba verifikasi",
+        }),
+      });
+      const res2 = await forgotPost(unknownReq);
+      expect(res2.status).toBe(200);
+      const json2 = await res2.json();
+      expect(json2.data.ticketCode).toMatch(/^RST-[A-F0-9]{6}$/);
+
+      // Input catatan terlalu pendek ditolak dengan 400
+      const badReq = new NextRequest("http://localhost:3000/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-real-ip": "10.0.0.105" },
+        body: JSON.stringify({ username: testUsername, contactNote: "abc" }),
+      });
+      const res3 = await forgotPost(badReq);
+      expect(res3.status).toBe(400);
+    } finally {
+      await prisma.auditLog.deleteMany({ where: { entityId: created.id } });
+      await prisma.user.delete({ where: { id: created.id } });
+    }
   });
 });

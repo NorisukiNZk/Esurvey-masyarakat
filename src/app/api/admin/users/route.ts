@@ -21,19 +21,61 @@ export async function GET() {
   const { error } = await requireApiAuth(["SUPER_ADMIN"]);
   if (error) return error;
 
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: "asc" },
-    select: {
-      id: true,
-      name: true,
-      username: true,
-      role: true,
-      isActive: true,
-      createdAt: true,
-    },
+  const since = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const [users, resetLogs] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+      },
+    }),
+    prisma.auditLog.findMany({
+      where: {
+        action: { in: ["PASSWORD_RESET_REQUEST", "PASSWORD_RESET_COMPLETED"] },
+        createdAt: { gte: since },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    }),
+  ]);
+
+  const completedLatestByUser = new Map<string, number>();
+  const latestRequestByUser = new Map<
+    string,
+    { id: string; userId: string; summary: string; createdAt: string }
+  >();
+
+  for (const log of resetLogs) {
+    const targetUserId = log.entityId ?? log.userId;
+    if (!targetUserId) continue;
+    const ts = log.createdAt.getTime();
+    if (log.action === "PASSWORD_RESET_COMPLETED") {
+      if (!completedLatestByUser.has(targetUserId)) {
+        completedLatestByUser.set(targetUserId, ts);
+      }
+    } else if (log.action === "PASSWORD_RESET_REQUEST") {
+      if (!latestRequestByUser.has(targetUserId)) {
+        latestRequestByUser.set(targetUserId, {
+          id: log.id,
+          userId: targetUserId,
+          summary: log.summary,
+          createdAt: log.createdAt.toISOString(),
+        });
+      }
+    }
+  }
+
+  const resetRequests = Array.from(latestRequestByUser.values()).filter((req) => {
+    const completedAt = completedLatestByUser.get(req.userId) ?? 0;
+    return new Date(req.createdAt).getTime() > completedAt;
   });
 
-  return NextResponse.json({ data: users });
+  return NextResponse.json({ data: users, resetRequests });
 }
 
 export async function POST(request: NextRequest) {
