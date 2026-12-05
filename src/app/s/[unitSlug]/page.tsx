@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { PublicHeader } from "@/components/PublicHeader";
+import { PublicFooter } from "@/components/PublicFooter";
 import { SurveyFormClient } from "@/components/SurveyFormClient";
 
 export const dynamic = "force-dynamic";
@@ -73,6 +74,13 @@ export default async function UnitSurveyPage({
           mode={channel}
         />
       </main>
+
+      <PublicFooter
+        namaSatker={setting?.namaSatker ?? "Polres [Nama Wilayah]"}
+        alamat={setting?.alamat}
+        telepon={setting?.telepon}
+        showAdminLink={false}
+      />
     </div>
   );
 }

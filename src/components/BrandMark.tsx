@@ -11,7 +11,10 @@ interface BrandMarkProps {
  * Jika belum diunggah, menampilkan penanda jujur [LOGO] agar tidak mengarang lambang instansi (R-23).
  */
 export function BrandMark({ logoPath, namaSatker, size = "md" }: BrandMarkProps) {
-  const dim = size === "sm" ? "w-9 h-9 text-[10px]" : "w-11 h-11 text-[11px]";
+  const dim =
+    size === "sm"
+      ? "w-9 h-9 text-[10px]"
+      : "w-9 h-9 sm:w-11 sm:h-11 text-[10px] sm:text-[11px]";
 
   if (logoPath) {
     return (

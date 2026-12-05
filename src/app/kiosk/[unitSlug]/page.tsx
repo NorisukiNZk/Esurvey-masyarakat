@@ -50,6 +50,7 @@ export default async function KioskSurveyPage({
         namaSatker={setting?.namaSatker ?? "Polres [Nama Wilayah]"}
         kopBaris1={setting?.kopBaris1}
         logoPath={setting?.logoPath}
+        isKiosk
       />
 
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">

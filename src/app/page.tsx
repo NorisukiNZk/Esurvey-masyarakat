@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PublicHeader } from "@/components/PublicHeader";
+import { PublicFooter } from "@/components/PublicFooter";
 import { IconLock, ServiceUnitIcon } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
@@ -148,22 +149,13 @@ export default async function PublicHomePage() {
       </main>
 
       {/* Footer tenang: akses petugas ditempatkan rapi di bawah agar tidak membingungkan warga */}
-      <footer className="bg-white border-t border-[#CBD5E1] mt-10 no-print">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-sm text-[#475569]">
-          <div>
-            <p className="font-semibold text-[#111827]">{namaSatker}</p>
-            <p className="text-xs sm:text-sm">
-              {setting?.alamat ?? "Alamat belum dikonfigurasi"} | Standar SKM PermenPANRB No. 14 Tahun 2017
-            </p>
-          </div>
-          <Link
-            href="/admin/login"
-            className="inline-flex items-center min-h-[44px] px-3 py-2 rounded-md text-xs sm:text-sm font-semibold text-[#475569] hover:text-[#10243E] hover:bg-[#F5F7FA] transition-colors shrink-0"
-          >
-            Masuk Petugas / Admin
-          </Link>
-        </div>
-      </footer>
+      <PublicFooter
+        namaSatker={namaSatker}
+        alamat={setting?.alamat}
+        telepon={setting?.telepon}
+        showAdminLink
+        showIkmLink
+      />
     </div>
   );
 }

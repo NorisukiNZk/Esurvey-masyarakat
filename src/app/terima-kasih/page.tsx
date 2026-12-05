@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { PublicHeader } from "@/components/PublicHeader";
+import { PublicFooter } from "@/components/PublicFooter";
 import { IconCheck } from "@/components/Icons";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,13 @@ export default async function ThankYouPage({
           </div>
         </section>
       </main>
+
+      <PublicFooter
+        namaSatker={setting?.namaSatker ?? "Polres [Nama Wilayah]"}
+        alamat={setting?.alamat}
+        telepon={setting?.telepon}
+        showAdminLink={false}
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
 } from "@/lib/analytics/reports";
 import { formatDecimalId } from "@/lib/constants";
 import { PublicHeader } from "@/components/PublicHeader";
+import { PublicFooter } from "@/components/PublicFooter";
 import { MutuBadge } from "@/components/StatusBadge";
 import { HorizontalRankingChart, VerticalElementChart } from "@/components/CivicCharts";
 import { IconCheck, IconLock } from "@/components/Icons";
@@ -69,13 +70,13 @@ export default async function PublicIkmTransparencyPage({
             href="/"
             className="inline-flex items-center min-h-[44px] px-3 -ml-3 rounded-md text-sm sm:text-base font-semibold text-[#10243E] hover:bg-white hover:text-[#9A4A06]"
           >
-            &larr; Kembali ke Halaman Survei
+            &larr; Kembali ke Beranda
           </Link>
           <Link
-            href="/"
+            href="/#pilih-layanan-heading"
             className="inline-flex items-center min-h-[44px] px-4 py-2 rounded-md bg-[#9A4A06] text-white text-sm font-semibold hover:bg-[#7C3A04]"
           >
-            Ikut Menilai Pelayanan
+            Mulai Isi Survei
           </Link>
         </div>
 
@@ -289,6 +290,13 @@ export default async function PublicIkmTransparencyPage({
           </>
         )}
       </main>
+
+      <PublicFooter
+        namaSatker={namaSatker}
+        alamat={setting?.alamat}
+        telepon={setting?.telepon}
+        showAdminLink
+      />
     </div>
   );
 }

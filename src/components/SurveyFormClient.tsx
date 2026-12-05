@@ -337,15 +337,15 @@ export function SurveyFormClient({
     >
       {/* Header Konteks Layanan & Progres yang Jelas */}
       {mode === "KIOSK" ? (
-        <div className="bg-[#10243E] text-white rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-          <span className="font-medium text-[#E2E8F0]">
-            Mode Kiosk Loket: otomatis reset jika 90 detik tanpa aktivitas.
+        <div className="bg-white border border-[#CBD5E1] border-l-4 border-l-[#9A4A06] text-[#111827] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm">
+          <span className="font-medium text-[#475569]">
+            <strong className="text-[#10243E]">Mode Kiosk Loket:</strong> layar otomatis kembali ke awal bila 90 detik tanpa aktivitas.
           </span>
           {hasProgress ? (
             <button
               type="button"
               onClick={resetFormState}
-              className="focus-on-dark min-h-[40px] px-3.5 py-1.5 rounded-md bg-[#FBBF24] text-[#10243E] font-bold hover:bg-[#F59E0B] cursor-pointer"
+              className="min-h-[40px] px-3.5 py-1.5 rounded-md bg-[#10243E] text-white font-semibold hover:bg-[#1A365D] transition-colors cursor-pointer shrink-0"
             >
               Mulai Ulang
             </button>

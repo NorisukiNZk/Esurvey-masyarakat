@@ -40,15 +40,19 @@ export function TextSizeToggle() {
       type="button"
       onClick={toggleScale}
       aria-pressed={large}
+      aria-label={large ? "Matikan mode huruf besar" : "Aktifkan mode huruf besar"}
       title="Ubah ukuran huruf agar lebih mudah dibaca"
-      className={`focus-on-dark inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-md border text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0 ${
+      className={`focus-on-dark inline-flex items-center gap-1.5 sm:gap-2 min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-md border text-xs sm:text-sm font-semibold transition-colors cursor-pointer shrink-0 ${
         large
           ? "bg-[#FBBF24] text-[#10243E] border-[#FBBF24]"
           : "bg-[#1A365D] text-white border-white/30 hover:bg-white/15"
       }`}
     >
-      <IconTextSize className="w-4 h-4" />
-      <span>{large ? "Huruf Besar: Aktif" : "Perbesar Huruf"}</span>
+      <IconTextSize className="w-4 h-4 shrink-0" />
+      <span className="sm:hidden">{large ? "Huruf Besar" : "Perbesar"}</span>
+      <span className="hidden sm:inline">
+        {large ? "Huruf Besar: Aktif" : "Perbesar Huruf"}
+      </span>
     </button>
   );
 }
