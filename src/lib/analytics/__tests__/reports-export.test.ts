@@ -59,40 +59,44 @@ describe("Integrasi 6 Report Wajib + Bonus Raw Data & Export", () => {
     );
   });
 
-  it("menghasilkan buffer PDF resmi, Excel .xlsx, dan CSV Raw Data yang valid", async () => {
+  it("menghasilkan buffer PDF resmi, Excel .xlsx, dan CSV Raw Data yang valid di seluruh 7 report", async () => {
     const setting = await prisma.satkerSetting.findUniqueOrThrow({
       where: { id: "default" },
     });
-    const [r1, r6, r7] = await Promise.all([
+    const [r1, r2, r3, r4, r5, r6, r7] = await Promise.all([
       getReport1IkmSummary({}),
+      getReport2ElementAnalysis({}),
+      getReport3UnitComparison({}),
+      getReport4PeriodicTrend({ groupBy: "quarter" }),
+      getReport5Demographics({}),
       getReport6FeedbackFollowUp({}),
       getReport7RawData({}),
     ]);
 
-    const pdf1 = generateReportPdfBuffer({ type: "ikm-summary", data: r1 }, setting);
-    expect(pdf1.subarray(0, 4).toString("utf8")).toBe("%PDF");
-    expect(pdf1.length).toBeGreaterThan(1500);
+    const allPayloads = [
+      { type: "ikm-summary" as const, data: r1 },
+      { type: "element-analysis" as const, data: r2 },
+      { type: "unit-comparison" as const, data: r3 },
+      { type: "periodic-trend" as const, data: r4 },
+      { type: "demographics" as const, data: r5 },
+      { type: "feedback-followup" as const, data: r6 },
+      { type: "raw-data" as const, data: r7 },
+    ];
 
-    const pdf6 = generateReportPdfBuffer({ type: "feedback-followup", data: r6 }, setting);
-    expect(pdf6.subarray(0, 4).toString("utf8")).toBe("%PDF");
+    for (const payload of allPayloads) {
+      const pdf = generateReportPdfBuffer(payload, setting);
+      expect(pdf.subarray(0, 4).toString("utf8")).toBe("%PDF");
+      expect(pdf.length).toBeGreaterThan(1500);
 
-    const xlsx1 = await generateReportExcelBuffer({ type: "ikm-summary", data: r1 }, setting);
-    expect(xlsx1.subarray(0, 2).toString("utf8")).toBe("PK");
-    expect(xlsx1.length).toBeGreaterThan(3000);
-
-    const xlsx7 = await generateReportExcelBuffer({ type: "raw-data", data: r7 }, setting);
-    expect(xlsx7.subarray(0, 2).toString("utf8")).toBe("PK");
+      const xlsx = await generateReportExcelBuffer(payload, setting);
+      expect(xlsx.subarray(0, 2).toString("utf8")).toBe("PK");
+      expect(xlsx.length).toBeGreaterThan(3000);
+    }
 
     const csv = generateRawDataCsv(r7);
     expect(csv.startsWith("\uFEFFKode Referensi,")).toBe(true);
     expect(csv.split("\r\n").length).toBe(r7.rows.length + 1);
 
-    const [r2, r3, r4, r5] = await Promise.all([
-      getReport2ElementAnalysis({}),
-      getReport3UnitComparison({}),
-      getReport4PeriodicTrend({ groupBy: "quarter" }),
-      getReport5Demographics({}),
-    ]);
     const bundlePdf = generateCompleteBundlePdfBuffer(
       { r1, r2, r3, r4, r5, r6 },
       setting

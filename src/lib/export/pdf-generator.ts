@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
+import autoTable, { UserOptions } from "jspdf-autotable";
 import fs from "fs";
 import path from "path";
 import type { SatkerSetting } from "@prisma/client";
@@ -30,14 +30,36 @@ type AnyReportPayload =
   | { type: "raw-data"; data: Report7Data };
 
 const NAVY: [number, number, number] = [16, 36, 62];
+const NAVY_SOFT: [number, number, number] = [238, 242, 246];
+const GOLD: [number, number, number] = [251, 191, 36];
+const ACCENT: [number, number, number] = [154, 74, 6];
 const TEXT_DARK: [number, number, number] = [17, 24, 39];
 const TEXT_MUTED: [number, number, number] = [71, 85, 105];
-const ROW_ALT: [number, number, number] = [245, 247, 250];
+const BORDER: [number, number, number] = [203, 213, 225];
+const ROW_ALT: [number, number, number] = [248, 250, 252];
+const SURFACE_SOFT: [number, number, number] = [245, 247, 250];
+const AMBER_BG: [number, number, number] = [255, 251, 235];
+const AMBER_BORDER: [number, number, number] = [253, 230, 138];
+const AMBER_TEXT: [number, number, number] = [146, 64, 14];
+const GREEN_TEXT: [number, number, number] = [6, 95, 70];
+const RED_TEXT: [number, number, number] = [185, 28, 28];
 
-function drawLetterhead(doc: jsPDF, setting: SatkerSetting, reportTitle: string, meta: ReportMeta): number {
+function getLastY(doc: jsPDF, fallbackY: number): number {
+  const lastTable = (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable;
+  return lastTable?.finalY ?? fallbackY;
+}
+
+function drawLetterhead(
+  doc: jsPDF,
+  setting: SatkerSetting,
+  reportTitle: string,
+  meta: ReportMeta,
+  eyebrow = "DOKUMEN EVALUASI KINERJA PELAYANAN PUBLIK"
+): number {
   const pageWidth = doc.internal.pageSize.getWidth();
   const marginX = 14;
-  let y = 14;
+  const contentWidth = pageWidth - marginX * 2;
+  let y = 13;
 
   // Logo opsional jika sudah diunggah admin (mendukung path /api/uploads/... maupun /uploads/...)
   if (setting.logoPath) {
@@ -53,7 +75,7 @@ function drawLetterhead(doc: jsPDF, setting: SatkerSetting, reportTitle: string,
             `data:image/${imgType.toLowerCase()};base64,${imgData}`,
             imgType,
             marginX,
-            12,
+            10.5,
             18,
             18
           );
@@ -64,107 +86,370 @@ function drawLetterhead(doc: jsPDF, setting: SatkerSetting, reportTitle: string,
     }
   }
 
+  // Kop Surat terpusat dengan ruang aman dari logo kiri
+  const kopMaxWidth = contentWidth - 44;
   doc.setTextColor(...NAVY);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
-  doc.text(setting.kopBaris1, pageWidth / 2, y, { align: "center" });
+  doc.text(setting.kopBaris1.toUpperCase(), pageWidth / 2, y, {
+    align: "center",
+    maxWidth: kopMaxWidth,
+  });
 
   y += 5;
   doc.setFontSize(10.5);
-  doc.text(setting.kopBaris2, pageWidth / 2, y, { align: "center" });
+  doc.text(setting.kopBaris2.toUpperCase(), pageWidth / 2, y, {
+    align: "center",
+    maxWidth: kopMaxWidth,
+  });
 
   y += 4.5;
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
   doc.setTextColor(...TEXT_MUTED);
-  doc.text(`${setting.alamat} | Telp: ${setting.telepon} | Email: ${setting.email}`, pageWidth / 2, y, {
+  const contactParts = [
+    setting.alamat?.trim(),
+    setting.telepon?.trim() && setting.telepon.trim() !== "(0000) 000000"
+      ? `Telp. ${setting.telepon.trim()}`
+      : null,
+    setting.email?.trim() && setting.email.trim() !== "-" ? `Email: ${setting.email.trim()}` : null,
+  ].filter(Boolean);
+  doc.text(contactParts.join("  |  "), pageWidth / 2, y, {
     align: "center",
+    maxWidth: kopMaxWidth,
   });
 
-  y += 3.5;
+  // Garis ganda resmi khas kop dinas
+  y += 5.5;
   doc.setDrawColor(...NAVY);
-  doc.setLineWidth(0.8);
+  doc.setLineWidth(0.9);
   doc.line(marginX, y, pageWidth - marginX, y);
   doc.setLineWidth(0.3);
-  doc.line(marginX, y + 1.2, pageWidth - marginX, y + 1.2);
+  doc.line(marginX, y + 1.3, pageWidth - marginX, y + 1.3);
 
-  y += 8;
-  doc.setTextColor(...TEXT_DARK);
+  // Eyebrow & Judul Laporan
+  y += 7;
+  doc.setTextColor(...ACCENT);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(12);
-  doc.text(reportTitle.toUpperCase(), pageWidth / 2, y, { align: "center" });
+  doc.setFontSize(7.5);
+  doc.text(eyebrow.toUpperCase(), pageWidth / 2, y, { align: "center" });
 
-  y += 6;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
+  y += 4.8;
+  doc.setTextColor(...NAVY);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11.5);
+  doc.text(reportTitle.toUpperCase(), pageWidth / 2, y, {
+    align: "center",
+    maxWidth: contentWidth,
+  });
+
+  // Kotak Metadata Parameter Formal (2 baris x 2 kolom)
+  y += 4;
+  const boxHeight = 14.5;
+  doc.setFillColor(...SURFACE_SOFT);
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.25);
+  doc.roundedRect(marginX, y, contentWidth, boxHeight, 1.5, 1.5, "FD");
+
+  const leftColX = marginX + 3.5;
+  const rightColX = marginX + contentWidth / 2 + 2;
+  const halfWidth = contentWidth / 2 - 6;
+
+  doc.setFontSize(7.8);
+  // Baris 1
+  doc.setFont("helvetica", "bold");
   doc.setTextColor(...TEXT_MUTED);
+  doc.text("Instrumen Survei :", leftColX, y + 5.2);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...TEXT_DARK);
+  doc.text(meta.survey.title, leftColX + 26, y + 5.2, { maxWidth: halfWidth - 26 });
 
-  const filterLine = [
-    `Survei: ${meta.survey.title}`,
-    `Periode: ${meta.period ? meta.period.name : "Seluruh Periode"}`,
-    `Unit: ${meta.serviceUnit ? meta.serviceUnit.name : "Seluruh Unit Layanan"}`,
-    `Responden Valid: ${meta.totalRespondents}`,
-  ].join("  |  ");
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.text("Periode :", rightColX, y + 5.2);
+  doc.setTextColor(...TEXT_DARK);
+  doc.text(meta.period ? meta.period.name : "Seluruh Periode", rightColX + 15, y + 5.2, {
+    maxWidth: halfWidth - 15,
+  });
 
-  doc.text(filterLine, pageWidth / 2, y, { align: "center", maxWidth: pageWidth - marginX * 2 });
+  // Baris 2
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.text("Unit Layanan :", leftColX, y + 10.8);
+  doc.setTextColor(...TEXT_DARK);
+  doc.text(meta.serviceUnit ? meta.serviceUnit.name : "Seluruh Unit Layanan", leftColX + 26, y + 10.8, {
+    maxWidth: halfWidth - 26,
+  });
+
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.text("Responden :", rightColX, y + 10.8);
+  doc.setTextColor(...TEXT_DARK);
+  doc.text(
+    `${meta.totalRespondents} orang valid  |  Cetak: ${formatDateId(new Date())}`,
+    rightColX + 19,
+    y + 10.8,
+    { maxWidth: halfWidth - 19 }
+  );
+
+  y += boxHeight;
 
   if (meta.demoRespondents > 0) {
-    y += 4.5;
-    doc.setFont("helvetica", "italic");
-    doc.setFontSize(8);
+    y += 2.5;
+    doc.setFillColor(...AMBER_BG);
+    doc.setDrawColor(...AMBER_BORDER);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(marginX, y, contentWidth, 6.5, 1, 1, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.setTextColor(...AMBER_TEXT);
     doc.text(
-      `Catatan: Mencakup ${meta.demoRespondents} data simulasi untuk pengujian laporan.`,
+      `Catatan Data Uji: Laporan ini masih mencakup ${meta.demoRespondents} data simulasi pengujian sistem.`,
       pageWidth / 2,
-      y,
+      y + 4.3,
       { align: "center" }
     );
+    y += 6.5;
   }
 
   return y + 6;
 }
 
+function drawIkmKpiStrip(doc: jsPDF, data: Report1Data, startY: number): number {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const marginX = 14;
+  const gap = 3;
+  const contentWidth = pageWidth - marginX * 2;
+  const cardW = (contentWidth - gap * 3) / 4;
+  const cardH = 22;
+
+  // Kartu 1: Nilai IKM (Navy + aksen emas)
+  const x1 = marginX;
+  doc.setFillColor(...NAVY);
+  doc.roundedRect(x1, startY, cardW, cardH, 1.5, 1.5, "F");
+  doc.setFillColor(...GOLD);
+  doc.rect(x1, startY + cardH - 1.4, cardW, 1.4, "F");
+
+  doc.setTextColor(226, 232, 240);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("NILAI IKM (25 - 100)", x1 + 3, startY + 5);
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+  doc.text(formatDecimalId(data.summary.ikmScore, 2), x1 + 3, startY + 13);
+
+  doc.setTextColor(...GOLD);
+  doc.setFontSize(7.8);
+  doc.text(
+    data.summary.mutu ? `Mutu ${data.summary.mutu.grade} (${data.summary.mutu.label})` : "Belum ada data",
+    x1 + 3,
+    startY + 18.2
+  );
+
+  // Kartu 2: Responden Valid
+  const x2 = x1 + cardW + gap;
+  doc.setFillColor(...SURFACE_SOFT);
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.25);
+  doc.roundedRect(x2, startY, cardW, cardH, 1.5, 1.5, "FD");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("RESPONDEN VALID", x2 + 3, startY + 5);
+  doc.setTextColor(...NAVY);
+  doc.setFontSize(14);
+  doc.text(String(data.meta.totalRespondents), x2 + 3, startY + 13);
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.2);
+  doc.text(`${data.summary.elementCount} unsur pelayanan dinilai`, x2 + 3, startY + 18.2);
+
+  // Kartu 3: NRR Tertimbang
+  const x3 = x2 + cardW + gap;
+  doc.setFillColor(...SURFACE_SOFT);
+  doc.setDrawColor(...BORDER);
+  doc.roundedRect(x3, startY, cardW, cardH, 1.5, 1.5, "FD");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("NRR TERTIMBANG", x3 + 3, startY + 5);
+  doc.setTextColor(...NAVY);
+  doc.setFontSize(14);
+  doc.text(formatDecimalId(data.summary.nrrWeightedTotal, 4), x3 + 3, startY + 13);
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.2);
+  doc.text(`NRR rata-rata: ${formatDecimalId(data.summary.nrrAverage, 4)}`, x3 + 3, startY + 18.2);
+
+  // Kartu 4: Unsur Tertinggi & Terendah
+  const x4 = x3 + cardW + gap;
+  doc.setFillColor(...SURFACE_SOFT);
+  doc.setDrawColor(...BORDER);
+  doc.roundedRect(x4, startY, cardW, cardH, 1.5, 1.5, "FD");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("SOROTAN UNSUR", x4 + 3, startY + 5);
+  doc.setTextColor(...GREEN_TEXT);
+  doc.setFontSize(7.8);
+  doc.text(
+    data.strongestElement
+      ? `Tertinggi: ${data.strongestElement.elementCode} (${formatDecimalId(data.strongestElement.convertedScore, 2)})`
+      : "Tertinggi: -",
+    x4 + 3,
+    startY + 11.5
+  );
+  doc.setTextColor(...RED_TEXT);
+  doc.text(
+    data.weakestElement
+      ? `Terendah: ${data.weakestElement.elementCode} (${formatDecimalId(data.weakestElement.convertedScore, 2)})`
+      : "Terendah: -",
+    x4 + 3,
+    startY + 17.2
+  );
+
+  return startY + cardH + 6;
+}
+
+function drawSectionBanner(doc: jsPDF, title: string, startY: number): number {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const contentWidth = pageWidth - marginX * 2;
+  let y = startY;
+
+  if (y > pageHeight - 44) {
+    doc.addPage();
+    y = 18;
+  }
+
+  doc.setFillColor(...NAVY_SOFT);
+  doc.rect(marginX, y, contentWidth, 7.5, "F");
+  doc.setFillColor(...NAVY);
+  doc.rect(marginX, y, 2.2, 7.5, "F");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(...NAVY);
+  doc.text(title, marginX + 5, y + 5.1);
+
+  return y + 10;
+}
+
 function drawSignatureBlock(doc: jsPDF, setting: SatkerSetting) {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const lastTable = (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable;
-  let y = (lastTable?.finalY ?? 120) + 12;
+  let y = getLastY(doc, 120) + 12;
 
-  if (y + 38 > pageHeight - 15) {
+  if (y + 40 > pageHeight - 16) {
     doc.addPage();
-    y = 24;
+    y = 22;
   }
 
+  // Keterangan pengesahan sisi kiri
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.setTextColor(...NAVY);
+  doc.text("Keterangan Pengesahan Dokumen", 14, y + 1);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.setTextColor(...TEXT_MUTED);
+  doc.text(`Instansi: ${setting.namaSatker}`, 14, y + 6);
+  doc.text("Acuan: PermenPANRB Nomor 14 Tahun 2017", 14, y + 10.5);
+  doc.text("Dihasilkan oleh Sistem E-Survey Polri.", 14, y + 15);
+
+  // Blok tanda tangan pimpinan sisi kanan
   const xCenter = pageWidth - 52;
   doc.setTextColor(...TEXT_DARK);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.text(`Dicetak tanggal ${formatDateId(new Date())}`, xCenter, y, { align: "center" });
 
-  y += 5;
+  y += 4.8;
   doc.setFont("helvetica", "bold");
-  doc.text(setting.jabatanPimpinan, xCenter, y, { align: "center", maxWidth: 80 });
+  doc.setTextColor(...NAVY);
+  doc.text(setting.jabatanPimpinan.toUpperCase(), xCenter, y, {
+    align: "center",
+    maxWidth: 82,
+  });
 
   y += 22;
+  doc.setTextColor(...TEXT_DARK);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
   doc.text(setting.namaPimpinan, xCenter, y, { align: "center" });
-  y += 4.5;
+
+  // Garis bawah resmi nama pimpinan
+  const nameWidth = Math.min(72, doc.getTextWidth(setting.namaPimpinan) + 4);
+  doc.setDrawColor(...TEXT_DARK);
+  doc.setLineWidth(0.3);
+  doc.line(xCenter - nameWidth / 2, y + 1, xCenter + nameWidth / 2, y + 1);
+
+  y += 5;
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8.5);
+  doc.setFontSize(8);
+  doc.setTextColor(...TEXT_MUTED);
   doc.text(setting.pangkatNrpPimpinan, xCenter, y, { align: "center" });
 }
 
-function drawFooters(doc: jsPDF, setting: SatkerSetting) {
+function drawFooters(doc: jsPDF, setting: SatkerSetting, docLabel: string) {
   const pageCount = doc.getNumberOfPages();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
+  const marginX = 14;
+  const shortLabel = docLabel.length > 52 ? `${docLabel.slice(0, 49)}...` : docLabel;
 
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
+    doc.setDrawColor(...BORDER);
+    doc.setLineWidth(0.2);
+    doc.line(marginX, pageHeight - 12, pageWidth - marginX, pageHeight - 12);
+
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.2);
     doc.setTextColor(...TEXT_MUTED);
-    doc.text(`E-Survey Polri - ${setting.namaSatker}`, 14, pageHeight - 8);
-    doc.text(`Halaman ${i} dari ${pageCount}`, pageWidth - 14, pageHeight - 8, { align: "right" });
+    doc.text(`E-Survey Polri - ${setting.namaSatker}`, marginX, pageHeight - 7.5);
+    doc.text(shortLabel, pageWidth / 2, pageHeight - 7.5, { align: "center" });
+    doc.setFont("helvetica", "bold");
+    doc.text(`Halaman ${i} dari ${pageCount}`, pageWidth - marginX, pageHeight - 7.5, {
+      align: "right",
+    });
   }
+}
+
+function createTableBase(fontSize = 8): Partial<UserOptions> {
+  return {
+    theme: "grid",
+    headStyles: {
+      fillColor: NAVY,
+      textColor: [255, 255, 255],
+      fontSize: fontSize + 0.3,
+      fontStyle: "bold",
+      halign: "center",
+      valign: "middle",
+      cellPadding: 2.4,
+    },
+    bodyStyles: {
+      textColor: TEXT_DARK,
+      fontSize,
+      valign: "middle",
+      cellPadding: 2.2,
+      lineColor: BORDER,
+      lineWidth: 0.2,
+    },
+    footStyles: {
+      fillColor: NAVY_SOFT,
+      textColor: NAVY,
+      fontStyle: "bold",
+      fontSize: fontSize + 0.2,
+      lineColor: NAVY,
+      lineWidth: 0.3,
+    },
+    alternateRowStyles: { fillColor: ROW_ALT },
+    margin: { left: 14, right: 14, bottom: 18 },
+  };
 }
 
 export function generateReportPdfBuffer(
@@ -180,42 +465,29 @@ export function generateReportPdfBuffer(
 
   const metaCatalog = REPORT_CATALOG.find((r) => r.id === payload.type);
   const reportTitle = metaCatalog?.title ?? "Laporan E-Survey Polri";
-  const startY = drawLetterhead(doc, setting, reportTitle, payload.data.meta);
+  const eyebrow = metaCatalog
+    ? `LAPORAN ${metaCatalog.number} - EVALUASI KINERJA PELAYANAN PUBLIK`
+    : "DOKUMEN EVALUASI KINERJA PELAYANAN PUBLIK";
 
-  const tableBase = {
-    headStyles: { fillColor: NAVY, textColor: [255, 255, 255] as [number, number, number], fontSize: 8.5 },
-    bodyStyles: { textColor: TEXT_DARK, fontSize: 8 },
-    alternateRowStyles: { fillColor: ROW_ALT },
-    margin: { left: 14, right: 14 },
-  };
+  const startY = drawLetterhead(doc, setting, reportTitle, payload.data.meta, eyebrow);
+  const tableBase = createTableBase(8);
 
   switch (payload.type) {
     case "ikm-summary": {
       const d = payload.data;
-      autoTable(doc, {
-        ...tableBase,
-        startY,
-        head: [["Indikator Evaluasi", "Nilai"]],
-        body: [
-          ["Total Responden Valid", `${d.meta.totalRespondents} orang`],
-          ["Jumlah Unsur Dinilai", `${d.summary.elementCount} unsur`],
-          ["Nilai Rata-Rata (NRR)", formatDecimalId(d.summary.nrrAverage, 4)],
-          ["NRR Tertimbang", formatDecimalId(d.summary.nrrWeightedTotal, 4)],
-          ["Nilai IKM (Konversi Skala 25 - 100)", formatDecimalId(d.summary.ikmScore, 2)],
-          [
-            "Predikat Mutu & Kinerja",
-            d.summary.mutu
-              ? `${d.summary.mutu.grade} (${d.summary.mutu.label})`
-              : "Belum ada data",
-          ],
-        ],
-      });
+      const afterKpiY = drawIkmKpiStrip(doc, d, startY);
+      const secY = drawSectionBanner(
+        doc,
+        "RINCIAN NILAI RATA-RATA (NRR) DAN KONVERSI PER UNSUR PELAYANAN",
+        afterKpiY
+      );
 
-      const nextY = ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? startY) + 8;
       autoTable(doc, {
         ...tableBase,
-        startY: nextY,
-        head: [["Kode", "Unsur Pelayanan", "Responden", "NRR", "Bobot", "NRR Tertimbang", "Nilai Konversi", "Mutu"]],
+        startY: secY,
+        head: [
+          ["Kode", "Unsur Pelayanan", "Responden", "NRR", "Bobot", "NRR Tertimbang", "Konversi", "Mutu"],
+        ],
         body:
           d.elements.length > 0
             ? d.elements.map((el) => [
@@ -229,18 +501,65 @@ export function generateReportPdfBuffer(
                 el.mutu ? `${el.mutu.grade} (${el.mutu.label})` : "-",
               ])
             : [["-", "Belum ada data respon pada filter ini.", "-", "-", "-", "-", "-", "-"]],
+        foot:
+          d.elements.length > 0
+            ? [
+                [
+                  "",
+                  "TOTAL / NILAI IKM SATKER",
+                  String(d.meta.totalRespondents),
+                  formatDecimalId(d.summary.nrrAverage, 3),
+                  "1,0000",
+                  formatDecimalId(d.summary.nrrWeightedTotal, 4),
+                  formatDecimalId(d.summary.ikmScore, 2),
+                  d.summary.mutu ? `${d.summary.mutu.grade} (${d.summary.mutu.label})` : "-",
+                ],
+              ]
+            : undefined,
+        columnStyles: {
+          0: { halign: "center", fontStyle: "bold", cellWidth: 14 },
+          2: { halign: "right", cellWidth: 20 },
+          3: { halign: "right", cellWidth: 16 },
+          4: { halign: "right", cellWidth: 17 },
+          5: { halign: "right", cellWidth: 24 },
+          6: { halign: "right", fontStyle: "bold", textColor: NAVY, cellWidth: 18 },
+          7: { halign: "center", cellWidth: 26 },
+        },
+      });
+
+      const refY = drawSectionBanner(
+        doc,
+        "REFERENSI KLASIFIKASI MUTU (PERMENPANRB NOMOR 14 TAHUN 2017)",
+        getLastY(doc, secY) + 6
+      );
+      autoTable(doc, {
+        ...createTableBase(7.5),
+        startY: refY,
+        head: [["Mutu A (Sangat Baik)", "Mutu B (Baik)", "Mutu C (Kurang Baik)", "Mutu D (Tidak Baik)"]],
+        body: [["88,31 - 100,00", "76,61 - 88,30", "65,00 - 76,60", "25,00 - 64,99"]],
+        columnStyles: {
+          0: { halign: "center", fontStyle: "bold", textColor: GREEN_TEXT },
+          1: { halign: "center", fontStyle: "bold", textColor: NAVY },
+          2: { halign: "center", fontStyle: "bold", textColor: AMBER_TEXT },
+          3: { halign: "center", fontStyle: "bold", textColor: RED_TEXT },
+        },
       });
       break;
     }
 
     case "element-analysis": {
       const d = payload.data;
+      const sec1Y = drawSectionBanner(
+        doc,
+        "DISTRIBUSI JAWABAN (SKALA 1 - 4) DAN PERINGKAT UNSUR PELAYANAN",
+        startY
+      );
       autoTable(doc, {
         ...tableBase,
-        startY,
+        startY: sec1Y,
         head: [
           [
-            "Peringkat",
+            "Rank",
             "Kode",
             "Unsur Pelayanan",
             "Skor 1",
@@ -255,7 +574,7 @@ export function generateReportPdfBuffer(
         body:
           d.rankedElements.length > 0
             ? d.rankedElements.map((el) => [
-                String(el.rank),
+                `#${el.rank}`,
                 el.elementCode,
                 el.elementName,
                 `${el.distribution.score1} (${el.distribution.pct1}%)`,
@@ -264,28 +583,45 @@ export function generateReportPdfBuffer(
                 `${el.distribution.score4} (${el.distribution.pct4}%)`,
                 formatDecimalId(el.nrr, 3),
                 formatDecimalId(el.convertedScore, 2),
-                el.mutu ? `${el.mutu.grade}` : "-",
+                el.mutu ? el.mutu.grade : "-",
               ])
             : [["-", "-", "Belum ada data unsur pada filter ini.", "-", "-", "-", "-", "-", "-", "-"]],
+        columnStyles: {
+          0: { halign: "center", fontStyle: "bold", cellWidth: 14 },
+          1: { halign: "center", fontStyle: "bold", cellWidth: 15 },
+          3: { halign: "right" },
+          4: { halign: "right" },
+          5: { halign: "right" },
+          6: { halign: "right" },
+          7: { halign: "right", cellWidth: 18 },
+          8: { halign: "right", fontStyle: "bold", textColor: NAVY, cellWidth: 20 },
+          9: { halign: "center", fontStyle: "bold", cellWidth: 15 },
+        },
       });
 
       if (d.priorityImprovements.length > 0) {
-        const nextY =
-          ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? startY) + 8;
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9.5);
-        doc.setTextColor(...NAVY);
-        doc.text("Prioritas Perbaikan (Unsur Nilai Terendah)", 14, nextY);
+        const sec2Y = drawSectionBanner(
+          doc,
+          "PRIORITAS PERBAIKAN UTAMA (3 UNSUR DENGAN NILAI TERENDAH)",
+          getLastY(doc, sec1Y) + 7
+        );
         autoTable(doc, {
           ...tableBase,
-          startY: nextY + 3,
-          head: [["Kode", "Unsur Pelayanan", "Nilai Konversi", "Predikat Mutu"]],
-          body: d.priorityImprovements.map((el) => [
+          startY: sec2Y,
+          head: [["Prioritas", "Kode", "Unsur Pelayanan", "Nilai Konversi", "Predikat Mutu"]],
+          body: d.priorityImprovements.map((el, i) => [
+            `Prioritas ${i + 1}`,
             el.elementCode,
             el.elementName,
             formatDecimalId(el.convertedScore, 2),
             el.mutu ? `${el.mutu.grade} (${el.mutu.label})` : "-",
           ]),
+          columnStyles: {
+            0: { halign: "center", fontStyle: "bold", textColor: ACCENT, cellWidth: 26 },
+            1: { halign: "center", fontStyle: "bold", cellWidth: 18 },
+            3: { halign: "right", fontStyle: "bold", textColor: RED_TEXT, cellWidth: 28 },
+            4: { halign: "center", cellWidth: 40 },
+          },
         });
       }
       break;
@@ -293,28 +629,33 @@ export function generateReportPdfBuffer(
 
     case "unit-comparison": {
       const d = payload.data;
+      const secY = drawSectionBanner(
+        doc,
+        `PERINGKAT UNIT LAYANAN (RATA-RATA IKM SATKER: ${formatDecimalId(d.satkerIkmAverage, 2)})`,
+        startY
+      );
       autoTable(doc, {
         ...tableBase,
-        startY,
+        startY: secY,
         head: [
           [
-            "Peringkat",
+            "Rank",
             "Unit Layanan",
             "Responden",
             "NRR",
             "Nilai IKM",
             "Mutu",
-            "Selisih dr Rata-Rata",
-            "Unsur Terendah",
+            "Selisih",
+            "Unsur Terlemah",
           ],
         ],
         body: d.units.map((u) => [
-          String(u.rank),
+          `#${u.rank}`,
           `${u.unitName} (${u.unitCode})`,
           String(u.respondentCount),
           u.respondentCount > 0 ? formatDecimalId(u.nrrAverage, 3) : "-",
           u.respondentCount > 0 ? formatDecimalId(u.ikmScore, 2) : "-",
-          u.mutu ? `${u.mutu.grade} (${u.mutu.label})` : "Belum ada data",
+          u.mutu ? `${u.mutu.grade} (${u.mutu.label})` : "Belum ada",
           u.gapFromSatkerAvg !== null
             ? `${u.gapFromSatkerAvg >= 0 ? "+" : ""}${formatDecimalId(u.gapFromSatkerAvg, 2)}`
             : "-",
@@ -322,16 +663,33 @@ export function generateReportPdfBuffer(
             ? `${u.weakestElementCode} (${formatDecimalId(u.weakestElementScore ?? 0, 2)})`
             : "-",
         ]),
+        columnStyles: {
+          0: { halign: "center", fontStyle: "bold", cellWidth: 13 },
+          2: { halign: "right", cellWidth: 19 },
+          3: { halign: "right", cellWidth: 15 },
+          4: { halign: "right", fontStyle: "bold", textColor: NAVY, cellWidth: 18 },
+          5: { halign: "center", cellWidth: 25 },
+          6: { halign: "right", fontStyle: "bold", cellWidth: 17 },
+          7: { cellWidth: 26 },
+        },
+        didParseCell(hook) {
+          if (hook.section === "body" && hook.column.index === 6) {
+            const text = String(hook.cell.raw ?? "");
+            if (text.startsWith("+")) hook.cell.styles.textColor = GREEN_TEXT;
+            else if (text.startsWith("-")) hook.cell.styles.textColor = RED_TEXT;
+          }
+        },
       });
       break;
     }
 
     case "periodic-trend": {
       const d = payload.data;
+      const secY = drawSectionBanner(doc, "PERGERAKAN NILAI IKM ANTAR PERIODE", startY);
       autoTable(doc, {
         ...tableBase,
-        startY,
-        head: [["Periode", "Jumlah Responden", "NRR", "Nilai IKM", "Mutu", "Perubahan (Delta)"]],
+        startY: secY,
+        head: [["Periode", "Responden", "NRR", "Nilai IKM", "Mutu", "Perubahan (Delta)"]],
         body:
           d.series.length > 0
             ? d.series.map((s) => [
@@ -341,19 +699,36 @@ export function generateReportPdfBuffer(
                 formatDecimalId(s.ikmScore, 2),
                 s.mutu ? `${s.mutu.grade} (${s.mutu.label})` : "-",
                 s.deltaFromPrevious !== null
-                  ? `${s.deltaFromPrevious >= 0 ? "+" : ""}${formatDecimalId(s.deltaFromPrevious, 2)}`
+                  ? `${s.deltaFromPrevious >= 0 ? "+" : ""}${formatDecimalId(s.deltaFromPrevious, 2)} poin`
                   : "Periode dasar",
               ])
             : [["Belum ada data tren pada filter ini.", "-", "-", "-", "-", "-"]],
+        columnStyles: {
+          0: { fontStyle: "bold" },
+          1: { halign: "right" },
+          2: { halign: "right" },
+          3: { halign: "right", fontStyle: "bold", textColor: NAVY },
+          4: { halign: "center" },
+          5: { halign: "right", fontStyle: "bold" },
+        },
+        didParseCell(hook) {
+          if (hook.section === "body" && hook.column.index === 5) {
+            const text = String(hook.cell.raw ?? "");
+            if (text.startsWith("+")) hook.cell.styles.textColor = GREEN_TEXT;
+            else if (text.startsWith("-")) hook.cell.styles.textColor = RED_TEXT;
+            else hook.cell.styles.textColor = TEXT_MUTED;
+          }
+        },
       });
       break;
     }
 
     case "demographics": {
       const d = payload.data;
+      const secY = drawSectionBanner(doc, "CAPAIAN TARGET SAMPEL & PROFIL RESPONDEN", startY);
       autoTable(doc, {
         ...tableBase,
-        startY,
+        startY: secY,
         head: [["Capaian Target Sampel", "Target", "Tercapai", "Persentase"]],
         body: [
           [
@@ -363,25 +738,33 @@ export function generateReportPdfBuffer(
             `${formatDecimalId(d.targetProgress.percentage, 1)}%`,
           ],
         ],
+        columnStyles: {
+          1: { halign: "right" },
+          2: { halign: "right", fontStyle: "bold" },
+          3: { halign: "right", fontStyle: "bold", textColor: NAVY },
+        },
       });
 
       const sections = [
         { title: "Jenis Kelamin", rows: d.byGender },
         { title: "Kelompok Usia", rows: d.byAgeGroup },
         { title: "Pendidikan Terakhir", rows: d.byEducation },
-        { title: "Pekerjaan", rows: d.byOccupation },
+        { title: "Pekerjaan Utama", rows: d.byOccupation },
         { title: "Kanal Pengisian", rows: d.byChannel },
         { title: "Sebaran per Unit Layanan", rows: d.byServiceUnit },
       ];
 
       for (const sec of sections) {
-        const y =
-          ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? startY) + 6;
+        const y = getLastY(doc, secY) + 5;
         autoTable(doc, {
           ...tableBase,
           startY: y,
-          head: [[sec.title, "Jumlah", "Persentase"]],
+          head: [[sec.title, "Jumlah Responden", "Persentase"]],
           body: sec.rows.map((r) => [r.label, String(r.count), `${formatDecimalId(r.percentage, 1)}%`]),
+          columnStyles: {
+            1: { halign: "right", cellWidth: 38 },
+            2: { halign: "right", fontStyle: "bold", textColor: NAVY, cellWidth: 32 },
+          },
         });
       }
       break;
@@ -389,10 +772,11 @@ export function generateReportPdfBuffer(
 
     case "feedback-followup": {
       const d = payload.data;
+      const sec1Y = drawSectionBanner(doc, "RINGKASAN PENANGANAN MASUKAN & PENGADUAN", startY);
       autoTable(doc, {
         ...tableBase,
-        startY,
-        head: [["Total Masukan", "Baru", "Diproses", "Selesai", "Rasio Penyelesaian"]],
+        startY: sec1Y,
+        head: [["Total Masukan", "Status Baru", "Sedang Diproses", "Selesai", "Rasio Penyelesaian"]],
         body: [
           [
             String(d.counts.total),
@@ -402,25 +786,49 @@ export function generateReportPdfBuffer(
             `${formatDecimalId(d.counts.completionRate, 1)}%`,
           ],
         ],
+        columnStyles: {
+          0: { halign: "center", fontStyle: "bold" },
+          1: { halign: "center", fontStyle: "bold", textColor: RED_TEXT },
+          2: { halign: "center", fontStyle: "bold", textColor: AMBER_TEXT },
+          3: { halign: "center", fontStyle: "bold", textColor: GREEN_TEXT },
+          4: { halign: "center", fontStyle: "bold", textColor: NAVY },
+        },
       });
 
-      const nextY =
-        ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? startY) + 7;
+      const sec2Y = drawSectionBanner(
+        doc,
+        "DAFTAR KRITIK, SARAN & REALISASI TINDAK LANJUT",
+        getLastY(doc, sec1Y) + 6
+      );
       autoTable(doc, {
-        ...tableBase,
-        startY: nextY,
-        head: [["Tanggal", "Unit", "Kategori", "Masukan Masyarakat", "Status", "Tindak Lanjut"]],
+        ...createTableBase(7.6),
+        startY: sec2Y,
+        head: [["Tanggal", "Unit & Kategori", "Masukan Masyarakat", "Status", "Realisasi Tindak Lanjut"]],
         body:
           d.items.length > 0
             ? d.items.map((item) => [
-                formatDateId(item.submittedAt),
-                item.serviceUnitName,
-                item.categoryLabel,
+                `${formatDateId(item.submittedAt)}\n${item.referenceCode}`,
+                `${item.serviceUnitName}\n(${item.categoryLabel})`,
                 item.feedbackText,
                 item.statusLabel,
-                item.actionNotes ?? "Belum ada catatan tindak lanjut",
+                item.actionNotes
+                  ? `${item.actionNotes}${item.handledByName ? `\n[Penangan: ${item.handledByName}]` : ""}`
+                  : "Belum ada catatan tindak lanjut.",
               ])
-            : [["-", "-", "-", "Belum ada masukan atau pengaduan pada filter ini.", "-", "-"]],
+            : [["-", "-", "Belum ada masukan atau pengaduan pada filter ini.", "-", "-"]],
+        columnStyles: {
+          0: { cellWidth: 26 },
+          1: { cellWidth: 30 },
+          3: { halign: "center", fontStyle: "bold", cellWidth: 22 },
+        },
+        didParseCell(hook) {
+          if (hook.section === "body" && hook.column.index === 3) {
+            const val = String(hook.cell.raw ?? "").toLowerCase();
+            if (val.includes("selesai")) hook.cell.styles.textColor = GREEN_TEXT;
+            else if (val.includes("proses")) hook.cell.styles.textColor = AMBER_TEXT;
+            else if (val.includes("baru")) hook.cell.styles.textColor = RED_TEXT;
+          }
+        },
       });
       break;
     }
@@ -436,8 +844,16 @@ export function generateReportPdfBuffer(
         ...d.elementColumns.map((c) => c.code),
         "Rata2",
       ];
+      const colStyles: Record<number, { halign?: "left" | "center" | "right"; fontStyle?: "bold" | "normal" }> = {
+        0: { fontStyle: "bold" },
+      };
+      d.elementColumns.forEach((_, i) => {
+        colStyles[5 + i] = { halign: "center" };
+      });
+      colStyles[5 + d.elementColumns.length] = { halign: "right", fontStyle: "bold" };
+
       autoTable(doc, {
-        ...tableBase,
+        ...createTableBase(7.4),
         startY,
         head: [head],
         body:
@@ -451,14 +867,15 @@ export function generateReportPdfBuffer(
                 ...d.elementColumns.map((c) => String(row.scores[c.code] ?? "-")),
                 formatDecimalId(row.averageScore, 2),
               ])
-            : [[`Belum ada data responden.`, ...head.slice(1).map(() => "-")]],
+            : [["Belum ada data responden.", ...head.slice(1).map(() => "-")]],
+        columnStyles: colStyles,
       });
       break;
     }
   }
 
   drawSignatureBlock(doc, setting);
-  drawFooters(doc, setting);
+  drawFooters(doc, setting, reportTitle);
 
   const arrayBuffer = doc.output("arraybuffer");
   return Buffer.from(arrayBuffer);
@@ -473,70 +890,82 @@ export interface CompleteBundleData {
   r6: Report6Data;
 }
 
-function addSectionHeading(doc: jsPDF, title: string, fallbackY: number): number {
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const lastTable = (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable;
-  let y = (lastTable?.finalY ?? fallbackY) + 10;
-  if (y > pageHeight - 40) {
-    doc.addPage();
-    y = 20;
-  }
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  doc.setTextColor(...NAVY);
-  doc.text(title, 14, y);
-  return y + 4;
-}
-
 /**
  * Menghasilkan 1 dokumen PDF utuh Laporan Lengkap Anev (Gabungan Report 1 sampai Report 6)
- * dengan kop surat resmi, penomoran halaman berkelanjutan, dan blok tanda tangan pimpinan.
+ * dengan kop surat resmi, kartu KPI eksekutif, 6 bab terstruktur, dan blok tanda tangan pimpinan.
  */
 export function generateCompleteBundlePdfBuffer(
   bundle: CompleteBundleData,
   setting: SatkerSetting
 ): Buffer {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const bundleTitle = "LAPORAN LENGKAP ANALISIS DAN EVALUASI (ANEV) E-SURVEY POLRI";
   const startY = drawLetterhead(
     doc,
     setting,
-    "LAPORAN LENGKAP ANALISIS DAN EVALUASI (ANEV) E-SURVEY POLRI",
-    bundle.r1.meta
+    bundleTitle,
+    bundle.r1.meta,
+    "GABUNGAN REPORT 1 SAMPAI REPORT 6 - PERMENPANRB NOMOR 14 TAHUN 2017"
   );
 
-  const tableBase = {
-    headStyles: { fillColor: NAVY, textColor: [255, 255, 255] as [number, number, number], fontSize: 8 },
-    bodyStyles: { textColor: TEXT_DARK, fontSize: 7.5 },
-    alternateRowStyles: { fillColor: ROW_ALT },
-    margin: { left: 14, right: 14 },
-  };
+  const tableBase = createTableBase(7.4);
 
-  // BAB I: Report 1 Rekapitulasi IKM
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(10.5);
-  doc.setTextColor(...NAVY);
-  doc.text("BAB I. REKAPITULASI INDEKS KEPUASAN MASYARAKAT (REPORT 1)", 14, startY);
+  // BAB I: Report 1 Rekapitulasi IKM + Kartu KPI
+  const y1Banner = drawSectionBanner(
+    doc,
+    "BAB I. REKAPITULASI INDEKS KEPUASAN MASYARAKAT (REPORT 1)",
+    startY
+  );
+  const y1AfterKpi = drawIkmKpiStrip(doc, bundle.r1, y1Banner);
   autoTable(doc, {
     ...tableBase,
-    startY: startY + 3,
-    head: [["Indikator Evaluasi", "Nilai"]],
-    body: [
-      ["Total Responden Valid", `${bundle.r1.meta.totalRespondents} orang`],
-      ["Jumlah Unsur Pelayanan", `${bundle.r1.summary.elementCount} unsur`],
-      ["Nilai Rata-Rata (NRR)", formatDecimalId(bundle.r1.summary.nrrAverage, 4)],
-      ["NRR Tertimbang", formatDecimalId(bundle.r1.summary.nrrWeightedTotal, 4)],
-      ["Nilai IKM Konversi (25 - 100)", formatDecimalId(bundle.r1.summary.ikmScore, 2)],
-      [
-        "Predikat Mutu & Kinerja",
-        bundle.r1.summary.mutu
-          ? `${bundle.r1.summary.mutu.grade} (${bundle.r1.summary.mutu.label})`
-          : "Belum ada data",
-      ],
-    ],
+    startY: y1AfterKpi,
+    head: [["Kode", "Unsur Pelayanan", "Resp.", "NRR", "Bobot", "NRR Tertimbang", "Konversi", "Mutu"]],
+    body:
+      bundle.r1.elements.length > 0
+        ? bundle.r1.elements.map((el) => [
+            el.elementCode,
+            el.elementName,
+            String(el.responseCount),
+            formatDecimalId(el.nrr, 3),
+            formatDecimalId(el.weight, 4),
+            formatDecimalId(el.nrrWeighted, 4),
+            formatDecimalId(el.convertedScore, 2),
+            el.mutu ? el.mutu.grade : "-",
+          ])
+        : [["-", "Belum ada data respon.", "-", "-", "-", "-", "-", "-"]],
+    foot:
+      bundle.r1.elements.length > 0
+        ? [
+            [
+              "",
+              "TOTAL / NILAI IKM SATKER",
+              String(bundle.r1.meta.totalRespondents),
+              formatDecimalId(bundle.r1.summary.nrrAverage, 3),
+              "1,0000",
+              formatDecimalId(bundle.r1.summary.nrrWeightedTotal, 4),
+              formatDecimalId(bundle.r1.summary.ikmScore, 2),
+              bundle.r1.summary.mutu ? bundle.r1.summary.mutu.grade : "-",
+            ],
+          ]
+        : undefined,
+    columnStyles: {
+      0: { halign: "center", fontStyle: "bold", cellWidth: 13 },
+      2: { halign: "right", cellWidth: 14 },
+      3: { halign: "right", cellWidth: 15 },
+      4: { halign: "right", cellWidth: 16 },
+      5: { halign: "right", cellWidth: 23 },
+      6: { halign: "right", fontStyle: "bold", textColor: NAVY, cellWidth: 17 },
+      7: { halign: "center", fontStyle: "bold", cellWidth: 13 },
+    },
   });
 
   // BAB II: Report 2 Analisis Unsur
-  const y2 = addSectionHeading(doc, "BAB II. ANALISIS PER UNSUR PELAYANAN (REPORT 2)", startY);
+  const y2 = drawSectionBanner(
+    doc,
+    "BAB II. ANALISIS PER UNSUR PELAYANAN & DISTRIBUSI SKOR (REPORT 2)",
+    getLastY(doc, y1AfterKpi) + 8
+  );
   autoTable(doc, {
     ...tableBase,
     startY: y2,
@@ -544,7 +973,7 @@ export function generateCompleteBundlePdfBuffer(
     body:
       bundle.r2.rankedElements.length > 0
         ? bundle.r2.rankedElements.map((el) => [
-            String(el.rank),
+            `#${el.rank}`,
             el.elementCode,
             el.elementName,
             `${el.distribution.score1} (${el.distribution.pct1}%)`,
@@ -555,16 +984,30 @@ export function generateCompleteBundlePdfBuffer(
             el.mutu ? el.mutu.grade : "-",
           ])
         : [["-", "-", "Belum ada data unsur.", "-", "-", "-", "-", "-", "-"]],
+    columnStyles: {
+      0: { halign: "center", fontStyle: "bold", cellWidth: 12 },
+      1: { halign: "center", fontStyle: "bold", cellWidth: 12 },
+      3: { halign: "right" },
+      4: { halign: "right" },
+      5: { halign: "right" },
+      6: { halign: "right" },
+      7: { halign: "right", fontStyle: "bold", textColor: NAVY },
+      8: { halign: "center", fontStyle: "bold", cellWidth: 12 },
+    },
   });
 
   // BAB III: Report 3 Perbandingan Unit Layanan
-  const y3 = addSectionHeading(doc, "BAB III. PERBANDINGAN & PERINGKAT UNIT LAYANAN (REPORT 3)", y2);
+  const y3 = drawSectionBanner(
+    doc,
+    `BAB III. PERBANDINGAN UNIT LAYANAN (RATA-RATA SATKER: ${formatDecimalId(bundle.r3.satkerIkmAverage, 2)})`,
+    getLastY(doc, y2) + 8
+  );
   autoTable(doc, {
     ...tableBase,
     startY: y3,
-    head: [["Rank", "Unit Layanan", "Responden", "NRR", "IKM", "Mutu", "Selisih", "Unsur Terendah"]],
+    head: [["Rank", "Unit Layanan", "Resp.", "NRR", "IKM", "Mutu", "Selisih", "Unsur Terlemah"]],
     body: bundle.r3.units.map((u) => [
-      String(u.rank),
+      `#${u.rank}`,
       `${u.unitName} (${u.unitCode})`,
       String(u.respondentCount),
       u.respondentCount > 0 ? formatDecimalId(u.nrrAverage, 3) : "-",
@@ -577,10 +1020,29 @@ export function generateCompleteBundlePdfBuffer(
         ? `${u.weakestElementCode} (${formatDecimalId(u.weakestElementScore ?? 0, 2)})`
         : "-",
     ]),
+    columnStyles: {
+      0: { halign: "center", fontStyle: "bold", cellWidth: 12 },
+      2: { halign: "right", cellWidth: 14 },
+      3: { halign: "right", cellWidth: 15 },
+      4: { halign: "right", fontStyle: "bold", textColor: NAVY, cellWidth: 16 },
+      5: { halign: "center", fontStyle: "bold", cellWidth: 13 },
+      6: { halign: "right", fontStyle: "bold", cellWidth: 16 },
+    },
+    didParseCell(hook) {
+      if (hook.section === "body" && hook.column.index === 6) {
+        const text = String(hook.cell.raw ?? "");
+        if (text.startsWith("+")) hook.cell.styles.textColor = GREEN_TEXT;
+        else if (text.startsWith("-")) hook.cell.styles.textColor = RED_TEXT;
+      }
+    },
   });
 
   // BAB IV: Report 4 Tren Kinerja Periodik
-  const y4 = addSectionHeading(doc, "BAB IV. TREN KINERJA PERIODIK (REPORT 4)", y3);
+  const y4 = drawSectionBanner(
+    doc,
+    "BAB IV. TREN KINERJA PERIODIK (REPORT 4)",
+    getLastY(doc, y3) + 8
+  );
   autoTable(doc, {
     ...tableBase,
     startY: y4,
@@ -594,14 +1056,33 @@ export function generateCompleteBundlePdfBuffer(
             formatDecimalId(s.ikmScore, 2),
             s.mutu ? `${s.mutu.grade} (${s.mutu.label})` : "-",
             s.deltaFromPrevious !== null
-              ? `${s.deltaFromPrevious >= 0 ? "+" : ""}${formatDecimalId(s.deltaFromPrevious, 2)}`
+              ? `${s.deltaFromPrevious >= 0 ? "+" : ""}${formatDecimalId(s.deltaFromPrevious, 2)} poin`
               : "Periode dasar",
           ])
         : [["Belum ada data tren.", "-", "-", "-", "-", "-"]],
+    columnStyles: {
+      0: { fontStyle: "bold" },
+      1: { halign: "right" },
+      2: { halign: "right" },
+      3: { halign: "right", fontStyle: "bold", textColor: NAVY },
+      4: { halign: "center" },
+      5: { halign: "right", fontStyle: "bold" },
+    },
+    didParseCell(hook) {
+      if (hook.section === "body" && hook.column.index === 5) {
+        const text = String(hook.cell.raw ?? "");
+        if (text.startsWith("+")) hook.cell.styles.textColor = GREEN_TEXT;
+        else if (text.startsWith("-")) hook.cell.styles.textColor = RED_TEXT;
+      }
+    },
   });
 
   // BAB V: Report 5 Demografi & Capaian Target
-  const y5 = addSectionHeading(doc, "BAB V. DEMOGRAFI & CAPAIAN TARGET RESPONDEN (REPORT 5)", y4);
+  const y5 = drawSectionBanner(
+    doc,
+    "BAB V. DEMOGRAFI & CAPAIAN TARGET RESPONDEN (REPORT 5)",
+    getLastY(doc, y4) + 8
+  );
   autoTable(doc, {
     ...tableBase,
     startY: y5,
@@ -618,10 +1099,19 @@ export function generateCompleteBundlePdfBuffer(
       ...bundle.r5.byEducation.map((e) => ["Pendidikan", e.label, String(e.count), `${formatDecimalId(e.percentage, 1)}%`]),
       ...bundle.r5.byOccupation.map((o) => ["Pekerjaan", o.label, String(o.count), `${formatDecimalId(o.percentage, 1)}%`]),
     ],
+    columnStyles: {
+      0: { fontStyle: "bold", cellWidth: 38 },
+      2: { halign: "right", cellWidth: 22 },
+      3: { halign: "right", fontStyle: "bold", textColor: NAVY, cellWidth: 26 },
+    },
   });
 
   // BAB VI: Report 6 Kritik, Saran & Tindak Lanjut
-  const y6 = addSectionHeading(doc, "BAB VI. KRITIK, SARAN & TINDAK LANJUT (REPORT 6)", y5);
+  const y6 = drawSectionBanner(
+    doc,
+    "BAB VI. KRITIK, SARAN & TINDAK LANJUT (REPORT 6)",
+    getLastY(doc, y5) + 8
+  );
   autoTable(doc, {
     ...tableBase,
     startY: y6,
@@ -635,29 +1125,47 @@ export function generateCompleteBundlePdfBuffer(
         `${formatDecimalId(bundle.r6.counts.completionRate, 1)}%`,
       ],
     ],
+    columnStyles: {
+      0: { halign: "center", fontStyle: "bold" },
+      1: { halign: "center", fontStyle: "bold", textColor: RED_TEXT },
+      2: { halign: "center", fontStyle: "bold", textColor: AMBER_TEXT },
+      3: { halign: "center", fontStyle: "bold", textColor: GREEN_TEXT },
+      4: { halign: "center", fontStyle: "bold", textColor: NAVY },
+    },
   });
 
-  const y6Detail =
-    ((doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? y6) + 5;
+  const y6Detail = getLastY(doc, y6) + 5;
   autoTable(doc, {
     ...tableBase,
     startY: y6Detail,
-    head: [["Tanggal", "Unit", "Kategori", "Masukan Masyarakat", "Status", "Realisasi Tindak Lanjut"]],
+    head: [["Tanggal", "Unit & Kategori", "Masukan Masyarakat", "Status", "Realisasi Tindak Lanjut"]],
     body:
       bundle.r6.items.length > 0
         ? bundle.r6.items.slice(0, 60).map((item) => [
             formatDateId(item.submittedAt),
-            item.serviceUnitName,
-            item.categoryLabel,
+            `${item.serviceUnitName}\n(${item.categoryLabel})`,
             item.feedbackText,
             item.statusLabel,
-            item.actionNotes ?? "Belum ada catatan tindak lanjut",
+            item.actionNotes ?? "Belum ada catatan tindak lanjut.",
           ])
-        : [["-", "-", "-", "Belum ada kritik atau saran pada filter ini.", "-", "-"]],
+        : [["-", "-", "Belum ada kritik atau saran pada filter ini.", "-", "-"]],
+    columnStyles: {
+      0: { cellWidth: 22 },
+      1: { cellWidth: 28 },
+      3: { halign: "center", fontStyle: "bold", cellWidth: 20 },
+    },
+    didParseCell(hook) {
+      if (hook.section === "body" && hook.column.index === 3) {
+        const val = String(hook.cell.raw ?? "").toLowerCase();
+        if (val.includes("selesai")) hook.cell.styles.textColor = GREEN_TEXT;
+        else if (val.includes("proses")) hook.cell.styles.textColor = AMBER_TEXT;
+        else if (val.includes("baru")) hook.cell.styles.textColor = RED_TEXT;
+      }
+    },
   });
 
   drawSignatureBlock(doc, setting);
-  drawFooters(doc, setting);
+  drawFooters(doc, setting, "Laporan Lengkap Anev E-Survey Polri (Report 1 - 6)");
 
   return Buffer.from(doc.output("arraybuffer"));
 }
