@@ -21,10 +21,17 @@ import {
   IconUsers,
 } from "@/components/Icons";
 
+interface AdminNavBadges {
+  pendingFollowUps: number;
+  pendingResetRequests: number;
+  activePeriodExpired: boolean;
+}
+
 interface AdminShellProps {
   session: SessionPayload;
   namaSatker: string;
   logoPath?: string | null;
+  badges?: AdminNavBadges;
   children: React.ReactNode;
 }
 
@@ -33,6 +40,8 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   roles: SessionPayload["role"][];
+  badgeText?: string;
+  badgeTone?: "gold" | "alert";
 }
 
 interface NavGroup {
@@ -40,10 +49,24 @@ interface NavGroup {
   items: NavItem[];
 }
 
-export function AdminShell({ session, namaSatker, logoPath, children }: AdminShellProps) {
+export function AdminShell({
+  session,
+  namaSatker,
+  logoPath,
+  badges,
+  children,
+}: AdminShellProps) {
   const pathname = usePathname() ?? "";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  const pendingFollowUps = badges?.pendingFollowUps ?? 0;
+  const pendingResetRequests =
+    session.role === "SUPER_ADMIN" ? (badges?.pendingResetRequests ?? 0) : 0;
+  const activePeriodExpired =
+    session.role !== "PIMPINAN" ? Boolean(badges?.activePeriodExpired) : false;
+  const totalMobileBadge =
+    pendingFollowUps + pendingResetRequests + (activePeriodExpired ? 1 : 0);
 
   useEffect(() => {
     document.documentElement.removeAttribute("data-text-scale");
@@ -105,6 +128,8 @@ export function AdminShell({ session, namaSatker, logoPath, children }: AdminShe
           label: "Periode Survei",
           icon: <IconCalendar className="w-5 h-5" />,
           roles: ["SUPER_ADMIN", "OPERATOR"],
+          badgeText: activePeriodExpired ? "Lewat" : undefined,
+          badgeTone: "alert",
         },
         {
           href: "/admin/responses",
@@ -117,6 +142,13 @@ export function AdminShell({ session, namaSatker, logoPath, children }: AdminShe
           label: "Kritik & Tindak Lanjut",
           icon: <IconInbox className="w-5 h-5" />,
           roles: ["SUPER_ADMIN", "OPERATOR", "PIMPINAN"],
+          badgeText:
+            pendingFollowUps > 0
+              ? pendingFollowUps > 99
+                ? "99+"
+                : String(pendingFollowUps)
+              : undefined,
+          badgeTone: "gold",
         },
       ],
     },
@@ -128,6 +160,8 @@ export function AdminShell({ session, namaSatker, logoPath, children }: AdminShe
           label: "Pengguna & Peran",
           icon: <IconUsers className="w-5 h-5" />,
           roles: ["SUPER_ADMIN"],
+          badgeText: pendingResetRequests > 0 ? String(pendingResetRequests) : undefined,
+          badgeTone: "alert",
         },
         {
           href: "/admin/audit-logs",
@@ -205,16 +239,29 @@ export function AdminShell({ session, namaSatker, logoPath, children }: AdminShe
                     <li key={item.href}>
                       <Link
                         href={item.href}
-                        className={`focus-on-dark flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                        className={`focus-on-dark flex items-center justify-between gap-2 min-h-[44px] px-3 py-2 rounded-md text-sm font-medium transition-colors ${
                           active
                             ? "bg-[#1A365D] text-white border-l-[3px] border-[#FBBF24] pl-[9px] font-semibold"
                             : "text-[#E2E8F0] hover:bg-white/10 hover:text-white"
                         }`}
                       >
-                        <span className={active ? "text-[#FBBF24]" : "text-[#E2E8F0]"}>
-                          {item.icon}
+                        <span className="flex items-center gap-3 min-w-0">
+                          <span className={active ? "text-[#FBBF24]" : "text-[#E2E8F0]"}>
+                            {item.icon}
+                          </span>
+                          <span className="truncate">{item.label}</span>
                         </span>
-                        <span className="truncate">{item.label}</span>
+                        {item.badgeText ? (
+                          <span
+                            className={`shrink-0 inline-flex items-center justify-center min-w-[22px] px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums ${
+                              item.badgeTone === "alert"
+                                ? "bg-[#FEE2E2] text-[#991B1B]"
+                                : "bg-[#FBBF24] text-[#10243E]"
+                            }`}
+                          >
+                            {item.badgeText}
+                          </span>
+                        ) : null}
                       </Link>
                     </li>
                   );
@@ -278,6 +325,11 @@ export function AdminShell({ session, namaSatker, logoPath, children }: AdminShe
         >
           <IconMenu className="w-5 h-5" />
           <span>Menu</span>
+          {totalMobileBadge > 0 ? (
+            <span className="inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 rounded bg-[#FBBF24] text-[#10243E] text-[11px] font-bold tabular-nums">
+              {totalMobileBadge > 99 ? "99+" : totalMobileBadge}
+            </span>
+          ) : null}
         </button>
       </header>
 

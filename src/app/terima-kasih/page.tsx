@@ -61,21 +61,36 @@ export default async function ThankYouPage({
           </dl>
 
           {sp.followUp === "1" ? (
-            <p className="text-sm sm:text-base text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] rounded-md p-4 font-medium">
-              Saran atau keluhan yang Anda tulis telah langsung diteruskan ke petugas untuk ditindaklanjuti.
-            </p>
+            <div className="text-sm sm:text-base text-[#065F46] bg-[#ECFDF5] border border-[#A7F3D0] rounded-md p-4 space-y-2">
+              <p className="font-medium">
+                Saran atau keluhan yang Anda tulis telah langsung diteruskan ke petugas untuk ditindaklanjuti.
+              </p>
+              {sp.ref ? (
+                <p className="text-xs sm:text-sm">
+                  Simpan kode bukti <strong className="tabular-nums">{sp.ref}</strong> untuk memantau status penanganannya.
+                </p>
+              ) : null}
+            </div>
           ) : null}
 
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="pt-2 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
             <Link
               href="/"
-              className="w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-7 py-3 rounded-md bg-[#10243E] text-white text-base font-semibold hover:bg-[#1A365D] transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-6 py-3 rounded-md bg-[#10243E] text-white text-base font-semibold hover:bg-[#1A365D] transition-colors"
             >
-              Selesai dan Kembali ke Halaman Utama
+              Selesai &amp; Kembali ke Beranda
             </Link>
+            {sp.ref ? (
+              <Link
+                href={`/cek-status?code=${encodeURIComponent(sp.ref)}`}
+                className="w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-5 py-3 rounded-md bg-[#9A4A06] text-white text-base font-semibold hover:bg-[#7C3A04] transition-colors"
+              >
+                Cek Status Tindak Lanjut
+              </Link>
+            ) : null}
             <Link
               href="/hasil-ikm"
-              className="w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-6 py-3 rounded-md border border-[#10243E] bg-white text-[#10243E] text-base font-semibold hover:bg-[#F5F7FA] transition-colors"
+              className="w-full sm:w-auto inline-flex items-center justify-center min-h-[52px] px-5 py-3 rounded-md border border-[#10243E] bg-white text-[#10243E] text-base font-semibold hover:bg-[#F5F7FA] transition-colors"
             >
               Lihat Hasil IKM Terkini
             </Link>

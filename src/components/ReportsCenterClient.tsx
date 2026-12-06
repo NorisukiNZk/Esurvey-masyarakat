@@ -19,6 +19,7 @@ import type {
   ReportMeta,
 } from "@/lib/analytics/reports";
 import { BrandMark } from "@/components/BrandMark";
+import { getElementRecommendation } from "@/lib/analytics/recommendations";
 import { FollowUpStatusBadge, MutuBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateView";
 import { IconAlert, IconDownload, IconPrinter } from "@/components/Icons";
@@ -833,27 +834,39 @@ function Report2View({ data }: { data: Report2Data }) {
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {data.priorityImprovements.map((el, idx) => (
-              <div
-                key={el.elementCode}
-                className="bg-white border border-[#FDE68A] rounded-md p-3.5 flex items-start justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#9A4A06]">
-                    Prioritas {idx + 1} | {el.elementCode}
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#111827] leading-snug">
-                    {el.elementName}
+            {data.priorityImprovements.map((el, idx) => {
+              const rec = getElementRecommendation(
+                el.elementCode,
+                el.elementName,
+                el.convertedScore
+              );
+              return (
+                <div
+                  key={el.elementCode}
+                  className="bg-white border border-[#FDE68A] rounded-md p-3.5 flex flex-col justify-between gap-2.5"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#9A4A06]">
+                        Prioritas {idx + 1} | {el.elementCode}
+                      </p>
+                      <p className="mt-0.5 text-sm font-semibold text-[#111827] leading-snug">
+                        {el.elementName}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-lg font-bold text-[#B91C1C] tabular-nums">
+                        {formatDecimalId(el.convertedScore, 2)}
+                      </p>
+                      <MutuBadge grade={el.mutu?.grade} compact />
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#475569] leading-relaxed pt-2 border-t border-[#FEF3C7]">
+                    <strong className="text-[#10243E]">Rekomendasi:</strong> {rec.actionText}
                   </p>
                 </div>
-                <div className="text-right shrink-0">
-                  <p className="text-lg font-bold text-[#B91C1C] tabular-nums">
-                    {formatDecimalId(el.convertedScore, 2)}
-                  </p>
-                  <MutuBadge grade={el.mutu?.grade} compact />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       ) : null}

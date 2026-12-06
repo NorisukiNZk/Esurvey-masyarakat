@@ -215,6 +215,7 @@ Agar HP masyarakat atau tablet loket di jaringan Wi-Fi yang sama bisa membuka ap
 | :--- | :--- | :--- |
 | Portal Masyarakat | `http://localhost:3000` | Halaman utama pemilihan unit layanan untuk responden. |
 | Transparansi Hasil IKM | `http://localhost:3000/hasil-ikm` | Publikasi terbuka nilai IKM, mutu A/B/C/D, skor unsur, dan unit layanan. |
+| Cek Status Masukan | `http://localhost:3000/cek-status` | Pelacakan status tindak lanjut saran/pengaduan berdasarkan Kode Bukti Survei. |
 | Form QR per Unit | `http://localhost:3000/s/satpas-sim` | Formulir langsung ke unit tertentu (`satpas-sim`, `skck`, `spkt`, `reskrim`, `lantas`). |
 | Mode Kiosk Tablet | `http://localhost:3000/kiosk/satpas-sim` | Mode layar sentuh terkunci di loket dengan reset 5 detik setelah kirim dan 90 detik tanpa aktivitas. |
 | Login Admin Panel | `http://localhost:3000/admin/login` | Masuk ke panel pengelola dan pusat laporan. |
@@ -244,16 +245,16 @@ Agar HP masyarakat atau tablet loket di jaringan Wi-Fi yang sama bisa membuka ap
 
 ## Fitur Utama
 
-### Portal Masyarakat (`/`, `/s/[slug]`, `/kiosk/[slug]`, `/hasil-ikm`)
+### Portal Masyarakat (`/`, `/s/[slug]`, `/kiosk/[slug]`, `/hasil-ikm`, `/cek-status`)
 - **Akses langsung tanpa login:** masyarakat cukup memilih unit layanan di beranda atau memindai QR Code di meja loket agar unit layanan langsung terpilih otomatis.
 - **Ramah usia 30 - 60+ tahun & responsif di semua layar:** header publik 1 baris ramping di HP, footer konsisten, pengisian terpandu satu pertanyaan per layar, tombol **Perbesar Huruf**, indikator `"Sudah dipilih"`, dan 4 pilihan jawaban besar dengan ikon ekspresi garis SVG.
-- **Halaman Transparansi Publik (`/hasil-ikm`):** publikasi terbuka Nilai IKM Satker, Predikat Mutu A/B/C/D, skor per unsur, peringkat unit layanan, dan rasio tindak lanjut secara agregat tanpa membuka data pribadi responden.
+- **Halaman Transparansi Publik (`/hasil-ikm`) & Cek Status Tindak Lanjut (`/cek-status`):** publikasi terbuka Nilai IKM Satker dan predikat mutu A/B/C/D secara agregat, serta pelacakan status penanganan masukan (`Baru`, `Diproses`, `Selesai`) dan tanggapan resmi petugas menggunakan Kode Bukti Survei.
 - **Mode Kiosk Loket (`/kiosk/[slug]`):** header terkunci agar warga tidak keluar ke halaman beranda, reset otomatis 5 detik setelah kirim, tombol `Mulai Ulang`, dan auto-reset 90 detik tanpa aktivitas.
 - **Proteksi kualitas data:** rate limiting per IP ter-hash (tanpa menyimpan IP mentah) dan field honeypot anti-bot untuk mencegah spam massal.
 
 ### Admin Panel Berbasis Hak Akses (`/admin`)
-- **RBAC 3 Peran:** `SUPER_ADMIN`, `OPERATOR`, dan `PIMPINAN` dengan sidebar desktop dan drawer mobile responsif.
-- **Dashboard Eksekutif:** menampilkan nilai IKM dan predikat mutu Satker, pengingat otomatis bila periode aktif sudah lewat tanggal akhir, progres target sampel, 3 unsur terendah, pengaduan belum ditangani, grafik perbandingan unit, dan grafik tren triwulan.
+- **RBAC 3 Peran & Lencana Antrean Tugas:** `SUPER_ADMIN`, `OPERATOR`, dan `PIMPINAN` dengan sidebar desktop dan drawer mobile responsif yang menampilkan angka antrean keluhan baru, permohonan lupa kata sandi menunggu verifikasi, serta tanda peringatan jika periode aktif sudah berakhir.
+- **Dashboard Eksekutif & Rekomendasi Perbaikan Otomatis:** menampilkan nilai IKM dan predikat mutu Satker, pengingat otomatis periode berakhir, progres target sampel, 3 unsur terendah beserta rekomendasi langkah perbaikan otomatis (U1 - U9 & SPAK), pengaduan belum ditangani, grafik perbandingan unit, dan grafik tren triwulan.
 - **Unit Layanan & Poster QR A4 (`/admin/units`, `/admin/units/[id]/poster`):** tambah/ubah/aktifkan unit layanan, unduh QR PNG, serta cetak **Poster QR A4** resmi ber-kop Satker.
 - **Kuesioner Dinamis / Survey Builder (`/admin/surveys`):** template bawaan SKM 9 unsur dan SPAK 5 unsur, buat survei baru, ubah urutan pertanyaan (`Naik`/`Turun`), serta validasi minimal 1 pertanyaan aktif tanpa merusak snapshot data periode lama.
 - **Operasional & Keamanan:** manajemen periode & ubah target responden (`/admin/periods`), filter unit/survei & moderasi respon (`/admin/responses`), filter unit & catatan tindak lanjut (`/admin/follow-ups`), manajemen akun (`/admin/users`), ganti password & hapus data demo (`/admin/settings`), anti brute-force login (HTTP 429), security HTTP headers, serta audit log (`/admin/audit-logs`).
@@ -448,3 +449,4 @@ npm run build
 | Port `3000` sudah digunakan (`EADDRINUSE`) | Ada proses server lain yang sedang memakai port `3000`. | Hentikan terminal server sebelumnya, atau jalankan di port lain: `npx next dev -p 3001`. |
 | `EPERM` atau database terkunci saat `prisma db push` di Windows | File `prisma/dev.db` sedang dibuka oleh server Next.js atau Prisma Studio. | Hentikan server Next.js dan Prisma Studio terlebih dahulu, jalankan perintah Prisma, lalu nyalakan server kembali. |
 | HP tidak bisa membuka alamat IP lokal (`http://192.168.x.x:3000`) | Berbeda jaringan Wi-Fi atau port `3000` diblokir Windows Defender Firewall. | Pastikan HP dan komputer berada di Wi-Fi yang sama, serta izinkan akses Node.js pada jaringan **Private** di Windows Defender Firewall. |
+| Lupa kata sandi akun `superadmin` (tidak ada Super Admin cadangan) | Kata sandi sudah diubah dan terlupa. | Jalankan perintah reset darurat di terminal folder proyek: `npx tsx -e "import bcrypt from 'bcryptjs'; import { PrismaClient } from '@prisma/client'; const p = new PrismaClient(); await p.user.update({ where: { username: 'superadmin' }, data: { passwordHash: await bcrypt.hash('PasswordBaru#2026', 10), isActive: true } }); await p.$disconnect();"` |

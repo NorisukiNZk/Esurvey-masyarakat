@@ -7,6 +7,7 @@ interface PublicFooterProps {
   telepon?: string | null;
   showAdminLink?: boolean;
   showIkmLink?: boolean;
+  showTrackLink?: boolean;
 }
 
 export function PublicFooter({
@@ -15,6 +16,7 @@ export function PublicFooter({
   telepon,
   showAdminLink = true,
   showIkmLink = false,
+  showTrackLink = false,
 }: PublicFooterProps) {
   const cleanAddress = alamat?.trim();
   const cleanPhone =
@@ -41,7 +43,7 @@ export function PublicFooter({
           </p>
         </div>
 
-        {showIkmLink || showAdminLink ? (
+        {showIkmLink || showTrackLink || showAdminLink ? (
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#EEF2F6] sm:pt-0 sm:border-t-0 shrink-0">
             {showIkmLink ? (
               <Link
@@ -49,6 +51,14 @@ export function PublicFooter({
                 className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-md border border-[#CBD5E1] bg-[#F5F7FA] text-xs font-semibold text-[#475569] hover:border-[#10243E] hover:text-[#10243E] hover:bg-white transition-colors"
               >
                 Hasil IKM Publik
+              </Link>
+            ) : null}
+            {showTrackLink ? (
+              <Link
+                href="/cek-status"
+                className="inline-flex items-center justify-center min-h-[44px] px-3.5 py-2 rounded-md border border-[#CBD5E1] bg-[#F5F7FA] text-xs font-semibold text-[#475569] hover:border-[#10243E] hover:text-[#10243E] hover:bg-white transition-colors"
+              >
+                Cek Status Masukan
               </Link>
             ) : null}
             {showAdminLink ? (

@@ -155,6 +155,7 @@ export default async function PublicHomePage() {
         telepon={setting?.telepon}
         showAdminLink
         showIkmLink
+        showTrackLink
       />
     </div>
   );

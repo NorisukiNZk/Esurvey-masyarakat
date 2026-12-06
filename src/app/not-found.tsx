@@ -55,6 +55,7 @@ export default async function NotFoundPage() {
         telepon={setting?.telepon}
         showAdminLink
         showIkmLink
+        showTrackLink
       />
     </div>
   );

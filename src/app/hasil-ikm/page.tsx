@@ -295,6 +295,7 @@ export default async function PublicIkmTransparencyPage({
         namaSatker={namaSatker}
         alamat={setting?.alamat}
         telepon={setting?.telepon}
+        showTrackLink
         showAdminLink
       />
     </div>

@@ -7,6 +7,7 @@ import { FollowUpStatusBadge, MutuBadge } from "@/components/StatusBadge";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateView";
 import { HorizontalRankingChart, TrendLineChart } from "@/components/CivicCharts";
 import type { MutuClassification } from "@/lib/analytics/ikm";
+import { getElementRecommendation } from "@/lib/analytics/recommendations";
 
 interface DashboardResponse {
   meta: {
@@ -278,27 +279,41 @@ export function DashboardClient() {
                 </p>
 
                 <ul className="mt-4 space-y-2.5">
-                  {(data.weakestElements ?? []).map((el) => (
-                    <li
-                      key={el.elementCode}
-                      className="flex items-center justify-between gap-3 p-3 rounded-md bg-[#F5F7FA] border border-[#CBD5E1]"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#9A4A06]">{el.elementCode}</p>
-                        <p className="text-sm font-semibold text-[#111827] truncate">
-                          {el.elementName}
+                  {(data.weakestElements ?? []).map((el) => {
+                    const rec = getElementRecommendation(
+                      el.elementCode,
+                      el.elementName,
+                      el.convertedScore
+                    );
+                    return (
+                      <li
+                        key={el.elementCode}
+                        className="p-3 rounded-md bg-[#F5F7FA] border border-[#CBD5E1] space-y-1.5"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#9A4A06]">
+                              {el.elementCode} | {rec.severityLabel}
+                            </p>
+                            <p className="text-sm font-semibold text-[#111827] leading-snug">
+                              {el.elementName}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-base font-bold text-[#10243E] tabular-nums">
+                              {formatDecimalId(el.convertedScore, 2)}
+                            </p>
+                            <p className="text-[11px] text-[#475569] tabular-nums">
+                              NRR {formatDecimalId(el.nrr, 2)}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="text-xs text-[#475569] leading-relaxed border-t border-[#E2E8F0] pt-1.5">
+                          Saran: {rec.actionText}
                         </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="text-base font-bold text-[#10243E] tabular-nums">
-                          {formatDecimalId(el.convertedScore, 2)}
-                        </p>
-                        <p className="text-[11px] text-[#475569] tabular-nums">
-                          NRR {formatDecimalId(el.nrr, 2)}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
 

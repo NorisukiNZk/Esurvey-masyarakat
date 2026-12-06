@@ -19,6 +19,7 @@ import type {
   Report7Data,
   ReportMeta,
 } from "@/lib/analytics/reports";
+import { getElementRecommendation } from "@/lib/analytics/recommendations";
 
 type AnyReportPayload =
   | { type: "ikm-summary"; data: Report1Data }
@@ -602,25 +603,43 @@ export function generateReportPdfBuffer(
       if (d.priorityImprovements.length > 0) {
         const sec2Y = drawSectionBanner(
           doc,
-          "PRIORITAS PERBAIKAN UTAMA (3 UNSUR DENGAN NILAI TERENDAH)",
+          "PRIORITAS PERBAIKAN UTAMA & REKOMENDASI LANGKAH (3 UNSUR TERENDAH)",
           getLastY(doc, sec1Y) + 7
         );
         autoTable(doc, {
           ...tableBase,
           startY: sec2Y,
-          head: [["Prioritas", "Kode", "Unsur Pelayanan", "Nilai Konversi", "Predikat Mutu"]],
-          body: d.priorityImprovements.map((el, i) => [
-            `Prioritas ${i + 1}`,
-            el.elementCode,
-            el.elementName,
-            formatDecimalId(el.convertedScore, 2),
-            el.mutu ? `${el.mutu.grade} (${el.mutu.label})` : "-",
-          ]),
+          head: [
+            [
+              "Prioritas",
+              "Kode",
+              "Unsur Pelayanan",
+              "Konversi",
+              "Mutu",
+              "Rekomendasi Langkah Perbaikan",
+            ],
+          ],
+          body: d.priorityImprovements.map((el, i) => {
+            const rec = getElementRecommendation(
+              el.elementCode,
+              el.elementName,
+              el.convertedScore
+            );
+            return [
+              `Prioritas ${i + 1}`,
+              el.elementCode,
+              el.elementName,
+              formatDecimalId(el.convertedScore, 2),
+              el.mutu ? `${el.mutu.grade}` : "-",
+              rec.actionText,
+            ];
+          }),
           columnStyles: {
-            0: { halign: "center", fontStyle: "bold", textColor: ACCENT, cellWidth: 26 },
-            1: { halign: "center", fontStyle: "bold", cellWidth: 18 },
-            3: { halign: "right", fontStyle: "bold", textColor: RED_TEXT, cellWidth: 28 },
-            4: { halign: "center", cellWidth: 40 },
+            0: { halign: "center", fontStyle: "bold", textColor: ACCENT, cellWidth: 22 },
+            1: { halign: "center", fontStyle: "bold", cellWidth: 15 },
+            2: { cellWidth: 50 },
+            3: { halign: "right", fontStyle: "bold", textColor: RED_TEXT, cellWidth: 20 },
+            4: { halign: "center", fontStyle: "bold", cellWidth: 14 },
           },
         });
       }
@@ -995,6 +1014,28 @@ export function generateCompleteBundlePdfBuffer(
       8: { halign: "center", fontStyle: "bold", cellWidth: 12 },
     },
   });
+
+  if (bundle.r2.priorityImprovements.length > 0) {
+    autoTable(doc, {
+      ...tableBase,
+      startY: getLastY(doc, y2) + 4,
+      head: [["Prioritas", "Unsur Terendah", "Konversi", "Rekomendasi Perbaikan"]],
+      body: bundle.r2.priorityImprovements.map((el, i) => {
+        const rec = getElementRecommendation(el.elementCode, el.elementName, el.convertedScore);
+        return [
+          `#${i + 1}`,
+          `${el.elementCode} - ${el.elementName}`,
+          formatDecimalId(el.convertedScore, 2),
+          rec.actionText,
+        ];
+      }),
+      columnStyles: {
+        0: { halign: "center", fontStyle: "bold", textColor: ACCENT, cellWidth: 16 },
+        1: { cellWidth: 46 },
+        2: { halign: "right", fontStyle: "bold", textColor: RED_TEXT, cellWidth: 18 },
+      },
+    });
+  }
 
   // BAB III: Report 3 Perbandingan Unit Layanan
   const y3 = drawSectionBanner(
