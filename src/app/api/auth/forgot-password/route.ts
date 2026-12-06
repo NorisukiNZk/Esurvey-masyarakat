@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { recordAuditLog } from "@/lib/audit";
-import { extractClientIp, hashClientIp } from "@/lib/security/rate-limit";
+import { prisma } from "@/pustaka/prisma";
+import { recordAuditLog } from "@/pustaka/log-audit";
+import { extractClientIp, hashClientIp } from "@/pustaka/keamanan/batas-permintaan";
 import {
   checkLoginRateLimit,
   recordFailedLoginAttempt,
-} from "@/lib/security/login-rate-limit";
+} from "@/pustaka/keamanan/batas-login";
 
 const forgotPasswordSchema = z.object({
   username: z

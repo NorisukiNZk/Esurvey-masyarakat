@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/jwt";
-import { getServerSession, isHttpsRequest } from "@/lib/auth/session";
-import { recordAuditLog } from "@/lib/audit";
+import { SESSION_COOKIE_NAME } from "@/pustaka/autentikasi/jwt";
+import { getServerSession, isHttpsRequest } from "@/pustaka/autentikasi/sesi";
+import { recordAuditLog } from "@/pustaka/log-audit";
 
 export async function POST(request: NextRequest) {
   const session = await getServerSession();

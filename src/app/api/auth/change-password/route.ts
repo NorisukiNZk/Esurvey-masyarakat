@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth/session";
-import { recordAuditLog } from "@/lib/audit";
+import { prisma } from "@/pustaka/prisma";
+import { requireApiAuth } from "@/pustaka/autentikasi/sesi";
+import { recordAuditLog } from "@/pustaka/log-audit";
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "Password saat ini wajib diisi."),

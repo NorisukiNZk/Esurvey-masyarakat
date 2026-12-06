@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireApiAuth } from "@/lib/auth/session";
-import { isValidReportType } from "@/lib/export/pdf-generator";
+import { requireApiAuth } from "@/pustaka/autentikasi/sesi";
+import { isValidReportType } from "@/pustaka/ekspor/pembuat-pdf";
 import {
   ReportFilter,
   getReport1IkmSummary,
@@ -10,7 +10,7 @@ import {
   getReport5Demographics,
   getReport6FeedbackFollowUp,
   getReport7RawData,
-} from "@/lib/analytics/reports";
+} from "@/pustaka/analitik/laporan";
 
 export async function GET(
   request: NextRequest,

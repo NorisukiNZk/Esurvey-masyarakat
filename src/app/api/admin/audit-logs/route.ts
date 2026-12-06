@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth/session";
+import { prisma } from "@/pustaka/prisma";
+import { requireApiAuth } from "@/pustaka/autentikasi/sesi";
 
 export async function GET(request: NextRequest) {
   const { error } = await requireApiAuth(["SUPER_ADMIN", "PIMPINAN"]);

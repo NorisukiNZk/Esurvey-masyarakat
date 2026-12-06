@@ -1,9 +1,9 @@
 import React from "react";
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { PublicHeader } from "@/components/PublicHeader";
-import { PublicFooter } from "@/components/PublicFooter";
-import { IconAlert } from "@/components/Icons";
+import { prisma } from "@/pustaka/prisma";
+import { PublicHeader } from "@/komponen/HeaderPublik";
+import { PublicFooter } from "@/komponen/FooterPublik";
+import { IconAlert } from "@/komponen/Ikon";
 
 export default async function NotFoundPage() {
   const setting = await prisma.satkerSetting

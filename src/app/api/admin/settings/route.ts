@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth/session";
-import { recordAuditLog } from "@/lib/audit";
+import { prisma } from "@/pustaka/prisma";
+import { requireApiAuth } from "@/pustaka/autentikasi/sesi";
+import { recordAuditLog } from "@/pustaka/log-audit";
 
 const settingSchema = z.object({
   namaSatker: z.string().trim().min(2, "Nama Satker minimal 2 karakter.").max(150),

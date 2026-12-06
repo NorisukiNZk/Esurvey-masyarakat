@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/pustaka/prisma";
 import {
   checkSubmissionRateLimit,
   extractClientIp,
   hashClientIp,
-} from "@/lib/security/rate-limit";
+} from "@/pustaka/keamanan/batas-permintaan";
 
 const submitResponseSchema = z.object({
   surveyId: z.string().min(1, "Jenis survei wajib dipilih."),

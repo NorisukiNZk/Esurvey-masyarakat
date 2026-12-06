@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth/session";
-import { recordAuditLog } from "@/lib/audit";
+import { prisma } from "@/pustaka/prisma";
+import { requireApiAuth } from "@/pustaka/autentikasi/sesi";
+import { recordAuditLog } from "@/pustaka/log-audit";
 
 const questionInputSchema = z.object({
   id: z.string().optional(),

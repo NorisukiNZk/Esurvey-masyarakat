@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
-import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth/session";
-import { resolveAppBaseUrl } from "@/lib/url";
+import { prisma } from "@/pustaka/prisma";
+import { requireApiAuth } from "@/pustaka/autentikasi/sesi";
+import { resolveAppBaseUrl } from "@/pustaka/url";
 
 export async function GET(
   request: NextRequest,

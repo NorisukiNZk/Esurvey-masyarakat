@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth/jwt";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/pustaka/autentikasi/jwt";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const isAdminPage = pathname.startsWith("/admin") && pathname !== "/admin/login";
+  if (pathname === "/admin/login") {
+    return NextResponse.redirect(new URL("/admin/masuk", request.url));
+  }
+
+  const isAdminPage = pathname.startsWith("/admin") && pathname !== "/admin/masuk";
   const isAdminApi = pathname.startsWith("/api/admin");
 
   if (!isAdminPage && !isAdminApi) {
@@ -21,7 +25,7 @@ export async function middleware(request: NextRequest) {
         { status: 401 }
       );
     }
-    const loginUrl = new URL("/admin/login", request.url);
+    const loginUrl = new URL("/admin/masuk", request.url);
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
   }

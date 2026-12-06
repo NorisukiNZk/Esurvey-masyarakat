@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireApiAuth } from "@/lib/auth/session";
-import { getExecutiveDashboard } from "@/lib/analytics/reports";
+import { requireApiAuth } from "@/pustaka/autentikasi/sesi";
+import { getExecutiveDashboard } from "@/pustaka/analitik/laporan";
 
 export async function GET(request: NextRequest) {
   const { error } = await requireApiAuth();

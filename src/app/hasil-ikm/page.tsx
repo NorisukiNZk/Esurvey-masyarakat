@@ -1,18 +1,18 @@
 import React from "react";
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/pustaka/prisma";
 import {
   getReport1IkmSummary,
   getReport3UnitComparison,
   getReport5Demographics,
   getReport6FeedbackFollowUp,
-} from "@/lib/analytics/reports";
-import { formatDecimalId } from "@/lib/constants";
-import { PublicHeader } from "@/components/PublicHeader";
-import { PublicFooter } from "@/components/PublicFooter";
-import { MutuBadge } from "@/components/StatusBadge";
-import { HorizontalRankingChart, VerticalElementChart } from "@/components/CivicCharts";
-import { IconCheck, IconLock } from "@/components/Icons";
+} from "@/pustaka/analitik/laporan";
+import { formatDecimalId } from "@/pustaka/konstanta";
+import { PublicHeader } from "@/komponen/HeaderPublik";
+import { PublicFooter } from "@/komponen/FooterPublik";
+import { MutuBadge } from "@/komponen/LencanaStatus";
+import { HorizontalRankingChart, VerticalElementChart } from "@/komponen/GrafikSurvei";
+import { IconCheck, IconLock } from "@/komponen/Ikon";
 
 export const dynamic = "force-dynamic";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { IconAlert } from "@/components/Icons";
+import { IconAlert } from "@/komponen/Ikon";
 
 export default function GlobalError({
   error,

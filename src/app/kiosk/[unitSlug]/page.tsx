@@ -1,8 +1,8 @@
 import React from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { PublicHeader } from "@/components/PublicHeader";
-import { SurveyFormClient } from "@/components/SurveyFormClient";
+import { prisma } from "@/pustaka/prisma";
+import { PublicHeader } from "@/komponen/HeaderPublik";
+import { SurveyFormClient } from "@/komponen/FormulirSurvei";
 
 export const dynamic = "force-dynamic";
 

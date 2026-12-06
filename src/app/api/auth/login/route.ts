@@ -1,21 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { prisma } from "@/lib/prisma";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/jwt";
+import { prisma } from "@/pustaka/prisma";
+import { SESSION_COOKIE_NAME } from "@/pustaka/autentikasi/jwt";
 import {
   createSessionToken,
   getSessionCookieOptions,
   isHttpsRequest,
-} from "@/lib/auth/session";
-import { extractClientIp, hashClientIp } from "@/lib/security/rate-limit";
+} from "@/pustaka/autentikasi/sesi";
+import { extractClientIp, hashClientIp } from "@/pustaka/keamanan/batas-permintaan";
 import {
   checkLoginRateLimit,
   clearLoginAttempts,
   recordFailedLoginAttempt,
-} from "@/lib/security/login-rate-limit";
-import { recordAuditLog } from "@/lib/audit";
-import type { UserRole } from "@/lib/constants";
+} from "@/pustaka/keamanan/batas-login";
+import { recordAuditLog } from "@/pustaka/log-audit";
+import type { UserRole } from "@/pustaka/konstanta";
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, "Username wajib diisi."),

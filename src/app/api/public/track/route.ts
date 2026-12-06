@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/pustaka/prisma";
 import {
   FOLLOWUP_CATEGORY_LABELS,
   FOLLOWUP_STATUS_LABELS,
-} from "@/lib/constants";
-import { extractClientIp, hashClientIp } from "@/lib/security/rate-limit";
-import { checkPublicTrackRateLimit } from "@/lib/security/track-rate-limit";
+} from "@/pustaka/konstanta";
+import { extractClientIp, hashClientIp } from "@/pustaka/keamanan/batas-permintaan";
+import { checkPublicTrackRateLimit } from "@/pustaka/keamanan/batas-lacak";
 
 export async function GET(request: NextRequest) {
   try {

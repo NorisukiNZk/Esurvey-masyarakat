@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { requireApiAuth } from "@/lib/auth/session";
-import { recordAuditLog } from "@/lib/audit";
-import { generateReportPdfBuffer, isValidReportType } from "@/lib/export/pdf-generator";
+import { prisma } from "@/pustaka/prisma";
+import { requireApiAuth } from "@/pustaka/autentikasi/sesi";
+import { recordAuditLog } from "@/pustaka/log-audit";
+import { generateReportPdfBuffer, isValidReportType } from "@/pustaka/ekspor/pembuat-pdf";
 import {
   generateRawDataCsv,
   generateReportExcelBuffer,
-} from "@/lib/export/excel-generator";
+} from "@/pustaka/ekspor/pembuat-excel";
 import {
   ReportFilter,
   getReport1IkmSummary,
@@ -16,7 +16,7 @@ import {
   getReport5Demographics,
   getReport6FeedbackFollowUp,
   getReport7RawData,
-} from "@/lib/analytics/reports";
+} from "@/pustaka/analitik/laporan";
 
 export async function GET(
   request: NextRequest,

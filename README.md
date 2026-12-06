@@ -202,7 +202,7 @@ Agar HP masyarakat atau tablet loket di jaringan Wi-Fi yang sama bisa membuka ap
    ipconfig
    ```
    Catat angka **IPv4 Address** pada koneksi Wi-Fi / LAN aktif (contoh: `192.168.1.7`).
-2. Buka Admin Panel lewat alamat IP tersebut di browser komputer server, yaitu `http://192.168.1.7:3000/admin/units`. QR Code dan Poster A4 akan **otomatis menggunakan alamat `http://192.168.1.7:3000`** saat `NEXT_PUBLIC_APP_URL` masih bawaan localhost (atau Anda juga dapat menuliskannya permanen di `.env` lalu restart server).
+2. Buka Admin Panel lewat alamat IP tersebut di browser komputer server, yaitu `http://192.168.1.7:3000/admin/unit-layanan`. QR Code dan Poster A4 akan **otomatis menggunakan alamat `http://192.168.1.7:3000`** saat `NEXT_PUBLIC_APP_URL` masih bawaan localhost (atau Anda juga dapat menuliskannya permanen di `.env` lalu restart server).
 3. Pastikan HP/tablet berada di jaringan Wi-Fi yang sama, lalu pindai QR Code atau buka `http://192.168.1.7:3000`.
 
 ---
@@ -218,8 +218,8 @@ Agar HP masyarakat atau tablet loket di jaringan Wi-Fi yang sama bisa membuka ap
 | Cek Status Masukan | `http://localhost:3000/cek-status` | Pelacakan status tindak lanjut saran/pengaduan berdasarkan Kode Bukti Survei. |
 | Form QR per Unit | `http://localhost:3000/s/satpas-sim` | Formulir langsung ke unit tertentu (`satpas-sim`, `skck`, `spkt`, `reskrim`, `lantas`). |
 | Mode Kiosk Tablet | `http://localhost:3000/kiosk/satpas-sim` | Mode layar sentuh terkunci di loket dengan reset 5 detik setelah kirim dan 90 detik tanpa aktivitas. |
-| Login Admin Panel | `http://localhost:3000/admin/login` | Masuk ke panel pengelola dan pusat laporan. |
-| Pusat 6+ Laporan | `http://localhost:3000/admin/reports` | Pratinjau dan ekspor PDF/Excel (termasuk PDF Gabungan Anev 1-6) dan Raw Data. |
+| Login Admin Panel | `http://localhost:3000/admin/masuk` | Masuk ke panel pengelola dan pusat laporan (URL lama `/admin/login` otomatis dialihkan). |
+| Pusat 6+ Laporan | `http://localhost:3000/admin/laporan` | Pratinjau dan ekspor PDF/Excel (termasuk PDF Gabungan Anev 1-6) dan Raw Data. |
 
 ### Akun Awal Hasil Seed
 
@@ -233,13 +233,13 @@ Agar HP masyarakat atau tablet loket di jaringan Wi-Fi yang sama bisa membuka ap
 
 ### Checklist Persiapan Sebelum Dipakai Resmi (Go-Live)
 
-1. Login sebagai `superadmin`, lalu buka **Pengaturan Satker** (`/admin/settings`).
+1. Login sebagai `superadmin` melalui `/admin/masuk`, lalu buka **Pengaturan Satker** (`/admin/pengaturan`).
 2. Ubah **Nama Satker**, **Alamat**, **Telepon**, **Kop Surat Baris 1 & 2**, serta **Nama, Pangkat/NRP, dan Jabatan Pimpinan**.
 3. Unggah **Logo Resmi Satker** (format PNG/JPG maks. 2 MB) untuk menggantikan penanda `[LOGO]`.
-4. Ganti password akun `superadmin` di **Pengaturan Satker**, lalu reset/atur akun `operator` dan `pimpinan` di **Pengguna & Peran** (`/admin/users`).
-5. Jika sebelumnya mengisi data uji dengan `npm run db:seed:demo`, klik tombol **Hapus Data Simulasi Demo** di `/admin/settings` agar skor mulai dari data masyarakat asli.
-6. Pastikan periode berjalan sudah aktif dan target sampelnya sesuai di **Periode Survei** (`/admin/periods`).
-7. Buka **Unit Layanan & QR** (`/admin/units`), sesuaikan daftar loket, lalu cetak **Poster QR A4** untuk ditempel di masing-masing meja pelayanan.
+4. Ganti password akun `superadmin` di **Pengaturan Satker**, lalu reset/atur akun `operator` dan `pimpinan` di **Pengguna & Peran** (`/admin/pengguna`).
+5. Jika sebelumnya mengisi data uji dengan `npm run db:seed:demo`, klik tombol **Hapus Data Simulasi Demo** di `/admin/pengaturan` agar skor mulai dari data masyarakat asli.
+6. Pastikan periode berjalan sudah aktif dan target sampelnya sesuai di **Periode Survei** (`/admin/periode`).
+7. Buka **Unit Layanan & QR** (`/admin/unit-layanan`), sesuaikan daftar loket, lalu cetak **Poster QR A4** untuk ditempel di masing-masing meja pelayanan.
 
 ---
 
@@ -333,7 +333,9 @@ flowchart TD
 | Pengujian | Vitest (`vitest run`), TypeScript strict (`tsc --noEmit`), ESLint |
 
 ```text
-e-survey-polri/
+aplikasi-esurvey-polri/
+├── docs/
+│   └── Panduan-Edit-dan-Live-Coding-E-Survey-Polri.pdf
 ├── prisma/
 │   ├── schema.prisma            # Skema 10 tabel database (SQLite / MySQL portabel)
 │   └── seed.ts                  # Seed master data + mode simulasi (--demo)
@@ -344,22 +346,26 @@ e-survey-polri/
 │   ├── app/
 │   │   ├── page.tsx             # Beranda pemilihan layanan publik
 │   │   ├── hasil-ikm/           # Halaman transparansi hasil IKM publik
+│   │   ├── cek-status/          # Pelacakan status tindak lanjut warga
 │   │   ├── s/[unitSlug]/        # Formulir survei tujuan QR Code & Web
 │   │   ├── kiosk/[unitSlug]/    # Mode tablet Kiosk terkunci (auto-reset 5s & 90s)
 │   │   ├── terima-kasih/        # Halaman bukti penerimaan survei
 │   │   ├── not-found.tsx        # Halaman 404 ramah Bahasa Indonesia
 │   │   ├── icon.svg             # Favicon resmi perisai navy-emas
 │   │   ├── admin/
-│   │   │   ├── login/           # Halaman login pengelola
-│   │   │   ├── units/[id]/poster/ # Halaman khusus cetak Poster QR A4
-│   │   │   └── (panel)/         # Dashboard, 6+ Reports, Units, Surveys, Periods, Responses, Follow-ups, Users, Audit, Settings
+│   │   │   ├── masuk/           # Halaman login pengelola & lupa kata sandi
+│   │   │   ├── unit-layanan/[id]/poster/ # Halaman khusus cetak Poster QR A4
+│   │   │   └── (panel)/         # Dashboard, laporan, unit-layanan, kuesioner, periode, responden, tindak-lanjut, pengguna, log-aktivitas, pengaturan
 │   │   └── api/                 # Endpoint REST API (public, auth, admin, reports, export, uploads)
-│   ├── components/              # PublicHeader, PublicFooter, SurveyFormClient, AdminShell, DashboardClient, ReportsCenterClient, CivicCharts, dll.
-│   └── lib/
-│       ├── analytics/           # Engine IKM PermenPANRB 14/2017, agregasi 6+ report, & unit test Vitest
-│       ├── auth/                # JWT session, cookie helper, RBAC, & test autentikasi
-│       ├── export/              # Generator PDF resmi (jsPDF), PDF Gabungan Anev, dan Excel/CSV (ExcelJS)
-│       ├── security/            # Rate limiting publik & anti brute-force login
+│   ├── komponen/                # HeaderPublik, FooterPublik, FormulirSurvei, KerangkaAdmin, DasborAdmin, PusatLaporan, GrafikSurvei, dll.
+│   └── pustaka/
+│       ├── analitik/            # Engine IKM PermenPANRB 14/2017, agregasi 6+ report, rekomendasi unsur, & test Vitest
+│       ├── autentikasi/         # JWT session, cookie helper, RBAC, & test autentikasi
+│       ├── ekspor/              # Generator PDF resmi (pembuat-pdf.ts) dan Excel/CSV (pembuat-excel.ts)
+│       ├── keamanan/            # Rate limiting publik, anti brute-force login, & batas lacak status
+│       ├── konstanta.ts         # Daftar label, opsi demografi, katalog 7 laporan, & format tanggal/angka
+│       ├── log-audit.ts         # Pencatatan otomatis aktivitas admin
+│       ├── prisma.ts            # Koneksi tunggal Prisma Client
 │       └── url.ts               # Resolusi otomatis alamat LAN/domain untuk QR Code & Poster
 ├── DESIGN.md                    # Kontrak arah visual dan standar aksesibilitas proyek
 ├── .env.example                 # Template konfigurasi environment

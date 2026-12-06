@@ -13,6 +13,25 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   serverExternalPackages: ["exceljs", "jspdf", "jspdf-autotable", "qrcode"],
+  async redirects() {
+    return [
+      { source: "/admin/login", destination: "/admin/masuk", permanent: false },
+      { source: "/admin/reports", destination: "/admin/laporan", permanent: false },
+      { source: "/admin/units", destination: "/admin/unit-layanan", permanent: false },
+      {
+        source: "/admin/units/:id/poster",
+        destination: "/admin/unit-layanan/:id/poster",
+        permanent: false,
+      },
+      { source: "/admin/surveys", destination: "/admin/kuesioner", permanent: false },
+      { source: "/admin/periods", destination: "/admin/periode", permanent: false },
+      { source: "/admin/responses", destination: "/admin/responden", permanent: false },
+      { source: "/admin/follow-ups", destination: "/admin/tindak-lanjut", permanent: false },
+      { source: "/admin/users", destination: "/admin/pengguna", permanent: false },
+      { source: "/admin/audit-logs", destination: "/admin/log-aktivitas", permanent: false },
+      { source: "/admin/settings", destination: "/admin/pengaturan", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

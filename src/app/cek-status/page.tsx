@@ -1,9 +1,9 @@
 import React from "react";
 import Link from "next/link";
-import { prisma } from "@/lib/prisma";
-import { PublicHeader } from "@/components/PublicHeader";
-import { PublicFooter } from "@/components/PublicFooter";
-import { TrackStatusClient } from "@/components/TrackStatusClient";
+import { prisma } from "@/pustaka/prisma";
+import { PublicHeader } from "@/komponen/HeaderPublik";
+import { PublicFooter } from "@/komponen/FooterPublik";
+import { TrackStatusClient } from "@/komponen/LacakStatusMasukan";
 
 export const dynamic = "force-dynamic";
 

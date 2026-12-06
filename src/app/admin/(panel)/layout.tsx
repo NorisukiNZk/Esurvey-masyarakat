@@ -1,8 +1,8 @@
 import React from "react";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { getServerSession } from "@/lib/auth/session";
-import { AdminShell } from "@/components/AdminShell";
+import { prisma } from "@/pustaka/prisma";
+import { getServerSession } from "@/pustaka/autentikasi/sesi";
+import { AdminShell } from "@/komponen/KerangkaAdmin";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export default async function AdminPanelLayout({
 }) {
   const session = await getServerSession();
   if (!session) {
-    redirect("/admin/login");
+    redirect("/admin/masuk");
   }
 
   const since14Days = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
