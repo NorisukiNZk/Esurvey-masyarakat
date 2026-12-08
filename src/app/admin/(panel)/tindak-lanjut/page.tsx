@@ -29,6 +29,7 @@ export default function AdminFollowUpsPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [unitFilter, setUnitFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
   const [units, setUnits] = useState<{ id: string; code: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export default function AdminFollowUpsPage() {
       if (statusFilter !== "ALL") p.set("status", statusFilter);
       if (categoryFilter !== "ALL") p.set("category", categoryFilter);
       if (unitFilter !== "ALL") p.set("serviceUnitId", unitFilter);
+      if (search.trim()) p.set("search", search.trim());
       const [fRes, mRes] = await Promise.all([
         fetch(`/api/admin/follow-ups?${p.toString()}`),
         fetch("/api/auth/me"),
@@ -78,7 +80,7 @@ export default function AdminFollowUpsPage() {
       setError("Koneksi terganggu.");
       setLoading(false);
     }
-  }, [statusFilter, categoryFilter, unitFilter]);
+  }, [statusFilter, categoryFilter, unitFilter, search]);
 
   useEffect(() => {
     loadFollowUps();
@@ -120,12 +122,20 @@ export default function AdminFollowUpsPage() {
         </p>
       </div>
 
-      <section className="bg-white border border-[#CBD5E1] rounded-lg p-4 flex flex-col sm:flex-row flex-wrap gap-3">
+      <section className="bg-white border border-[#CBD5E1] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Cari kode bukti ESV-, masukan, atau catatan..."
+          className="min-h-[44px] px-3.5 py-2 rounded-md border border-[#64748B] text-sm"
+        />
+
         <select
           aria-label="Filter unit layanan"
           value={unitFilter}
           onChange={(e) => setUnitFilter(e.target.value)}
-          className="sm:w-56 min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
         >
           <option value="ALL">Semua Unit Layanan</option>
           {units.map((u) => (
@@ -139,7 +149,7 @@ export default function AdminFollowUpsPage() {
           aria-label="Filter status tindak lanjut"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="sm:w-52 min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
         >
           <option value="ALL">Semua Status</option>
           <option value="BARU">Baru</option>
@@ -151,7 +161,7 @@ export default function AdminFollowUpsPage() {
           aria-label="Filter kategori masukan"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="sm:w-56 min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
         >
           <option value="ALL">Semua Kategori</option>
           <option value="KELUHAN">Keluhan / Pengaduan</option>

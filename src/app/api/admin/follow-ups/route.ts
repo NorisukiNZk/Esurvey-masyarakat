@@ -11,6 +11,7 @@ export async function GET(request: NextRequest) {
   const status = searchParams.get("status") || undefined;
   const serviceUnitId = searchParams.get("serviceUnitId") || undefined;
   const category = searchParams.get("category") || undefined;
+  const search = searchParams.get("search")?.trim() || undefined;
 
   const where: Prisma.FollowUpWhereInput = {
     response: { validationStatus: "VALID" },
@@ -18,6 +19,13 @@ export async function GET(request: NextRequest) {
   if (status && status !== "ALL") where.status = status;
   if (serviceUnitId && serviceUnitId !== "ALL") where.serviceUnitId = serviceUnitId;
   if (category && category !== "ALL") where.category = category;
+  if (search) {
+    where.OR = [
+      { actionNotes: { contains: search } },
+      { response: { referenceCode: { contains: search } } },
+      { response: { feedbackText: { contains: search } } },
+    ];
+  }
 
   const items = await prisma.followUp.findMany({
     where,

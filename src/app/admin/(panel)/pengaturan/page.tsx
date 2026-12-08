@@ -458,6 +458,26 @@ export default function AdminSettingsPage() {
             </div>
           </form>
 
+          {/* Cadangan Data Sistem (Khusus Super Admin) */}
+          {isSuperAdmin ? (
+            <section className="bg-white border border-[#CBD5E1] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div>
+                <h2 className="text-base font-bold text-[#10243E]">
+                  Cadangan Data Sistem (Arsip JSON)
+                </h2>
+                <p className="mt-1 text-sm text-[#475569]">
+                  Unduh salinan lengkap profil Satker, unit layanan, periode, kuesioner, seluruh respon valid, dan catatan tindak lanjut (tanpa menyertakan password hash maupun IP) untuk arsip tutup tahun atau migrasi server.
+                </p>
+              </div>
+              <a
+                href="/api/admin/backup"
+                className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-md bg-[#10243E] text-white text-sm font-semibold hover:bg-[#1A365D] transition-colors shrink-0"
+              >
+                Unduh Cadangan (.json)
+              </a>
+            </section>
+          ) : null}
+
           {/* Pembersihan Data Simulasi (Khusus Super Admin) */}
           {isSuperAdmin && demoCounts ? (
             <section className="bg-white border border-[#FECACA] rounded-lg p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

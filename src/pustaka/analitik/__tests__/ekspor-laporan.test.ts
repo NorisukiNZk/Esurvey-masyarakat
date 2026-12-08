@@ -12,6 +12,7 @@ import {
 import {
   generateCompleteBundlePdfBuffer,
   generateReportPdfBuffer,
+  generateUnitScorecardPdfBuffer,
 } from "@/pustaka/ekspor/pembuat-pdf";
 import {
   generateRawDataCsv,
@@ -103,5 +104,32 @@ describe("Integrasi 6 Report Wajib + Bonus Raw Data & Export", () => {
     );
     expect(bundlePdf.subarray(0, 4).toString("utf8")).toBe("%PDF");
     expect(bundlePdf.length).toBeGreaterThan(4000);
+
+    const firstUnit = r3.units[0];
+    if (firstUnit) {
+      const [unitR1, unitR6] = await Promise.all([
+        getReport1IkmSummary({ serviceUnitId: firstUnit.unitId }),
+        getReport6FeedbackFollowUp({ serviceUnitId: firstUnit.unitId }),
+      ]);
+      const scorecardPdf = generateUnitScorecardPdfBuffer(
+        {
+          unit: {
+            id: firstUnit.unitId,
+            code: firstUnit.unitCode,
+            name: firstUnit.unitName,
+            location: firstUnit.location,
+          },
+          unitRank: firstUnit.rank,
+          totalUnits: r3.units.length,
+          satkerIkmAverage: r3.satkerIkmAverage,
+          gapFromSatkerAvg: firstUnit.gapFromSatkerAvg,
+          r1: unitR1,
+          r6: unitR6,
+        },
+        setting
+      );
+      expect(scorecardPdf.subarray(0, 4).toString("utf8")).toBe("%PDF");
+      expect(scorecardPdf.length).toBeGreaterThan(1500);
+    }
   });
 });

@@ -45,6 +45,8 @@ export default function AdminResponsesPage() {
   const [units, setUnits] = useState<{ id: string; code: string; name: string }[]>([]);
   const [surveys, setSurveys] = useState<{ id: string; code: string; title: string }[]>([]);
   const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ResponseItem | null>(null);
@@ -75,6 +77,8 @@ export default function AdminResponsesPage() {
       if (unitFilter !== "ALL") p.set("serviceUnitId", unitFilter);
       if (surveyFilter !== "ALL") p.set("surveyId", surveyFilter);
       if (search.trim()) p.set("search", search.trim());
+      if (dateFrom) p.set("dateFrom", dateFrom);
+      if (dateTo) p.set("dateTo", dateTo);
 
       const [rRes, mRes] = await Promise.all([
         fetch(`/api/admin/responses?${p.toString()}`),
@@ -96,7 +100,7 @@ export default function AdminResponsesPage() {
       setError("Koneksi terganggu saat memuat data responden.");
       setLoading(false);
     }
-  }, [page, statusFilter, unitFilter, surveyFilter, search]);
+  }, [page, statusFilter, unitFilter, surveyFilter, search, dateFrom, dateTo]);
 
   useEffect(() => {
     loadResponses();
@@ -121,62 +125,113 @@ export default function AdminResponsesPage() {
         </p>
       </div>
 
-      <section className="bg-white border border-[#CBD5E1] rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Cari kode ref, no. antrean, atau saran..."
-          className="min-h-[44px] px-3.5 py-2 rounded-md border border-[#64748B] text-sm"
-        />
-        <select
-          aria-label="Filter unit layanan"
-          value={unitFilter}
-          onChange={(e) => {
-            setUnitFilter(e.target.value);
-            setPage(1);
-          }}
-          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
-        >
-          <option value="ALL">Semua Unit Layanan</option>
-          {units.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name} ({u.code})
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter instrumen survei"
-          value={surveyFilter}
-          onChange={(e) => {
-            setSurveyFilter(e.target.value);
-            setPage(1);
-          }}
-          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
-        >
-          <option value="ALL">Semua Instrumen Survei</option>
-          {surveys.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.title}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter status validasi"
-          value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value);
-            setPage(1);
-          }}
-          className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
-        >
-          <option value="ALL">Semua Status Validasi</option>
-          <option value="VALID">Valid (Dihitung)</option>
-          <option value="FLAGGED_SPAM">Anomali / Dikecualikan</option>
-        </select>
+      <section className="bg-white border border-[#CBD5E1] rounded-lg p-4 space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Cari kode bukti ESV-, no. antrean, atau saran..."
+            className="min-h-[44px] px-3.5 py-2 rounded-md border border-[#64748B] text-sm"
+          />
+          <select
+            aria-label="Filter unit layanan"
+            value={unitFilter}
+            onChange={(e) => {
+              setUnitFilter(e.target.value);
+              setPage(1);
+            }}
+            className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+          >
+            <option value="ALL">Semua Unit Layanan</option>
+            {units.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name} ({u.code})
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter instrumen survei"
+            value={surveyFilter}
+            onChange={(e) => {
+              setSurveyFilter(e.target.value);
+              setPage(1);
+            }}
+            className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+          >
+            <option value="ALL">Semua Instrumen Survei</option>
+            {surveys.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.title}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter status validasi"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            className="min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] bg-white text-sm"
+          >
+            <option value="ALL">Semua Status Validasi</option>
+            <option value="VALID">Valid (Dihitung)</option>
+            <option value="FLAGGED_SPAM">Anomali / Dikecualikan</option>
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#EEF2F6]">
+          <div className="flex items-center gap-2">
+            <label htmlFor="resp-from" className="text-xs font-semibold text-[#475569]">
+              Dari
+            </label>
+            <input
+              id="resp-from"
+              type="date"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                setPage(1);
+              }}
+              className="min-h-[40px] px-2.5 py-1.5 rounded-md border border-[#64748B] bg-white text-xs sm:text-sm"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="resp-to" className="text-xs font-semibold text-[#475569]">
+              Sampai
+            </label>
+            <input
+              id="resp-to"
+              type="date"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                setPage(1);
+              }}
+              className="min-h-[40px] px-2.5 py-1.5 rounded-md border border-[#64748B] bg-white text-xs sm:text-sm"
+            />
+          </div>
+          {(search || unitFilter !== "ALL" || surveyFilter !== "ALL" || statusFilter !== "ALL" || dateFrom || dateTo) ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setUnitFilter("ALL");
+                setSurveyFilter("ALL");
+                setStatusFilter("ALL");
+                setDateFrom("");
+                setDateTo("");
+                setPage(1);
+              }}
+              className="min-h-[40px] px-3 py-1.5 rounded-md border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:border-[#10243E] hover:text-[#10243E] cursor-pointer"
+            >
+              Reset Filter
+            </button>
+          ) : null}
+        </div>
       </section>
 
       {loading ? (

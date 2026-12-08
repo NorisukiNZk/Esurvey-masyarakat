@@ -15,12 +15,19 @@ export async function GET(request: NextRequest) {
   const periodId = searchParams.get("periodId") || undefined;
   const status = searchParams.get("status") || undefined;
   const search = searchParams.get("search")?.trim() || undefined;
+  const dateFrom = searchParams.get("dateFrom") || undefined;
+  const dateTo = searchParams.get("dateTo") || undefined;
 
   const where: Prisma.SurveyResponseWhereInput = {};
   if (surveyId && surveyId !== "ALL") where.surveyId = surveyId;
   if (serviceUnitId && serviceUnitId !== "ALL") where.serviceUnitId = serviceUnitId;
   if (periodId && periodId !== "ALL") where.periodId = periodId;
   if (status && status !== "ALL") where.validationStatus = status;
+  if (dateFrom || dateTo) {
+    where.submittedAt = {};
+    if (dateFrom) where.submittedAt.gte = new Date(`${dateFrom}T00:00:00.000Z`);
+    if (dateTo) where.submittedAt.lte = new Date(`${dateTo}T23:59:59.999Z`);
+  }
   if (search) {
     where.OR = [
       { referenceCode: { contains: search } },

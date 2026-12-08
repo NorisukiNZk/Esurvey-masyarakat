@@ -1211,6 +1211,251 @@ export function generateCompleteBundlePdfBuffer(
   return Buffer.from(doc.output("arraybuffer"));
 }
 
+export interface UnitScorecardData {
+  unit: {
+    id: string;
+    code: string;
+    name: string;
+    location: string;
+  };
+  unitRank: number | null;
+  totalUnits: number;
+  satkerIkmAverage: number;
+  gapFromSatkerAvg: number | null;
+  r1: Report1Data;
+  r6: Report6Data;
+}
+
+/**
+ * Menghasilkan PDF Rapor Kinerja Khusus 1 Unit Layanan (Unit Scorecard)
+ * untuk bahan evaluasi Kepala Unit / Kanit / Ka SPKT.
+ */
+export function generateUnitScorecardPdfBuffer(
+  payload: UnitScorecardData,
+  setting: SatkerSetting
+): Buffer {
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const title = `RAPOR KINERJA UNIT LAYANAN: ${payload.unit.name}`;
+  const startY = drawLetterhead(
+    doc,
+    setting,
+    title,
+    payload.r1.meta,
+    `SCORECARD UNIT (${payload.unit.code}) - PERMENPANRB NOMOR 14 TAHUN 2017`
+  );
+
+  // Strip 4 Kartu KPI Khusus Unit
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const marginX = 14;
+  const gap = 3;
+  const contentWidth = pageWidth - marginX * 2;
+  const cardW = (contentWidth - gap * 3) / 4;
+  const cardH = 22;
+
+  // Kartu 1: Nilai IKM Unit
+  const x1 = marginX;
+  doc.setFillColor(...NAVY);
+  doc.roundedRect(x1, startY, cardW, cardH, 1.5, 1.5, "F");
+  doc.setFillColor(...GOLD);
+  doc.rect(x1, startY + cardH - 1.4, cardW, 1.4, "F");
+  doc.setTextColor(226, 232, 240);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("NILAI IKM UNIT", x1 + 3, startY + 5);
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(15.5);
+  doc.text(
+    payload.r1.meta.totalRespondents > 0 ? formatDecimalId(payload.r1.summary.ikmScore, 2) : "-",
+    x1 + 3,
+    startY + 13
+  );
+  doc.setTextColor(...GOLD);
+  doc.setFontSize(7.6);
+  doc.text(
+    payload.r1.summary.mutu
+      ? `Mutu ${payload.r1.summary.mutu.grade} (${payload.r1.summary.mutu.label})`
+      : "Belum ada data",
+    x1 + 3,
+    startY + 18.2
+  );
+
+  // Kartu 2: Peringkat di Satker
+  const x2 = x1 + cardW + gap;
+  doc.setFillColor(...SURFACE_SOFT);
+  doc.setDrawColor(...BORDER);
+  doc.setLineWidth(0.25);
+  doc.roundedRect(x2, startY, cardW, cardH, 1.5, 1.5, "FD");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("PERINGKAT SATKER", x2 + 3, startY + 5);
+  doc.setTextColor(...NAVY);
+  doc.setFontSize(14);
+  doc.text(
+    payload.unitRank ? `#${payload.unitRank} / ${payload.totalUnits}` : "-",
+    x2 + 3,
+    startY + 13
+  );
+  const gapStr =
+    payload.gapFromSatkerAvg === null
+      ? `Rata2 Satker: ${formatDecimalId(payload.satkerIkmAverage, 2)}`
+      : `Selisih: ${payload.gapFromSatkerAvg >= 0 ? "+" : ""}${formatDecimalId(payload.gapFromSatkerAvg, 2)} poin`;
+  doc.setTextColor(
+    ...(payload.gapFromSatkerAvg !== null && payload.gapFromSatkerAvg < 0 ? RED_TEXT : GREEN_TEXT)
+  );
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.2);
+  doc.text(gapStr, x2 + 3, startY + 18.2);
+
+  // Kartu 3: Responden Valid Unit
+  const x3 = x2 + cardW + gap;
+  doc.setFillColor(...SURFACE_SOFT);
+  doc.setDrawColor(...BORDER);
+  doc.roundedRect(x3, startY, cardW, cardH, 1.5, 1.5, "FD");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("RESPONDEN VALID", x3 + 3, startY + 5);
+  doc.setTextColor(...NAVY);
+  doc.setFontSize(14);
+  doc.text(String(payload.r1.meta.totalRespondents), x3 + 3, startY + 13);
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.2);
+  doc.text(`NRR: ${formatDecimalId(payload.r1.summary.nrrAverage, 3)}`, x3 + 3, startY + 18.2);
+
+  // Kartu 4: Penyelesaian Masukan Unit
+  const x4 = x3 + cardW + gap;
+  doc.setFillColor(...SURFACE_SOFT);
+  doc.setDrawColor(...BORDER);
+  doc.roundedRect(x4, startY, cardW, cardH, 1.5, 1.5, "FD");
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("TINDAK LANJUT UNIT", x4 + 3, startY + 5);
+  doc.setTextColor(...NAVY);
+  doc.setFontSize(14);
+  doc.text(`${formatDecimalId(payload.r6.counts.completionRate, 0)}%`, x4 + 3, startY + 13);
+  doc.setTextColor(...TEXT_MUTED);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.2);
+  doc.text(
+    `${payload.r6.counts.selesai} selesai / ${payload.r6.counts.total} masukan`,
+    x4 + 3,
+    startY + 18.2
+  );
+
+  const tableBase = createTableBase(7.5);
+  const y1 = drawSectionBanner(
+    doc,
+    "A. RINCIAN NILAI UNSUR PELAYANAN UNIT",
+    startY + cardH + 6
+  );
+
+  autoTable(doc, {
+    ...tableBase,
+    startY: y1,
+    head: [["Kode", "Unsur Pelayanan", "Resp.", "NRR", "NRR Tertimbang", "Konversi", "Mutu"]],
+    body:
+      payload.r1.elements.length > 0
+        ? payload.r1.elements.map((el) => [
+            el.elementCode,
+            el.elementName,
+            String(el.responseCount),
+            formatDecimalId(el.nrr, 3),
+            formatDecimalId(el.nrrWeighted, 4),
+            formatDecimalId(el.convertedScore, 2),
+            el.mutu ? el.mutu.grade : "-",
+          ])
+        : [["-", "Belum ada data respon valid untuk unit ini.", "-", "-", "-", "-", "-"]],
+    foot:
+      payload.r1.elements.length > 0
+        ? [
+            [
+              "",
+              `TOTAL / NILAI IKM ${payload.unit.code}`,
+              String(payload.r1.meta.totalRespondents),
+              formatDecimalId(payload.r1.summary.nrrAverage, 3),
+              formatDecimalId(payload.r1.summary.nrrWeightedTotal, 4),
+              formatDecimalId(payload.r1.summary.ikmScore, 2),
+              payload.r1.summary.mutu ? payload.r1.summary.mutu.grade : "-",
+            ],
+          ]
+        : undefined,
+    columnStyles: {
+      0: { halign: "center", fontStyle: "bold", cellWidth: 14 },
+      2: { halign: "right", cellWidth: 14 },
+      3: { halign: "right", cellWidth: 16 },
+      4: { halign: "right", cellWidth: 24 },
+      5: { halign: "right", fontStyle: "bold", textColor: NAVY, cellWidth: 18 },
+      6: { halign: "center", fontStyle: "bold", cellWidth: 14 },
+    },
+  });
+
+  // 2 Unsur Terlemah Unit & Rekomendasi Perbaikan
+  const lowest2 = [...payload.r1.elements]
+    .sort((a, b) => a.convertedScore - b.convertedScore)
+    .slice(0, 2);
+  if (lowest2.length > 0) {
+    const y2 = drawSectionBanner(
+      doc,
+      "B. PRIORITAS PERBAIKAN UNIT (2 UNSUR TERENDAH)",
+      getLastY(doc, y1) + 6
+    );
+    autoTable(doc, {
+      ...tableBase,
+      startY: y2,
+      head: [["Prioritas", "Unsur Pelayanan", "Konversi", "Rekomendasi Langkah Perbaikan"]],
+      body: lowest2.map((el, i) => {
+        const rec = getElementRecommendation(el.elementCode, el.elementName, el.convertedScore);
+        return [
+          `#${i + 1}`,
+          `${el.elementCode} - ${el.elementName}`,
+          formatDecimalId(el.convertedScore, 2),
+          rec.actionText,
+        ];
+      }),
+      columnStyles: {
+        0: { halign: "center", fontStyle: "bold", textColor: ACCENT, cellWidth: 16 },
+        1: { cellWidth: 46 },
+        2: { halign: "right", fontStyle: "bold", textColor: RED_TEXT, cellWidth: 18 },
+      },
+    });
+  }
+
+  // Masukan terbuka khusus unit ini
+  const openItems = payload.r6.items.filter((it) => it.status !== "SELESAI").slice(0, 5);
+  const y3 = drawSectionBanner(
+    doc,
+    "C. MASUKAN & PENGADUAN TERBUKA PADA UNIT",
+    getLastY(doc, y1) + 6
+  );
+  autoTable(doc, {
+    ...tableBase,
+    startY: y3,
+    head: [["Tanggal & Ref", "Kategori", "Isi Masukan Masyarakat", "Status"]],
+    body:
+      openItems.length > 0
+        ? openItems.map((it) => [
+            `${formatDateId(it.submittedAt)}\n${it.referenceCode}`,
+            it.categoryLabel,
+            it.feedbackText,
+            it.statusLabel,
+          ])
+        : [["-", "-", "Tidak ada masukan/pengaduan terbuka pada unit layanan ini.", "Terkendali"]],
+    columnStyles: {
+      0: { cellWidth: 28 },
+      1: { cellWidth: 26 },
+      3: { halign: "center", fontStyle: "bold", cellWidth: 22 },
+    },
+  });
+
+  drawSignatureBlock(doc, setting);
+  drawFooters(doc, setting, `Rapor Unit ${payload.unit.name} (${payload.unit.code})`);
+
+  return Buffer.from(doc.output("arraybuffer"));
+}
+
 export function isValidReportType(value: string): value is ReportTypeId {
   return REPORT_CATALOG.some((r) => r.id === value);
 }

@@ -36,6 +36,8 @@ export default function AdminSurveysPage() {
   const [surveys, setSurveys] = useState<SurveyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SurveyRow | null>(null);
@@ -190,6 +192,31 @@ export default function AdminSurveysPage() {
     }
   }
 
+  async function handleDuplicate(s: SurveyRow) {
+    setDuplicatingId(s.id);
+    setNotice(null);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/surveys/${s.id}/duplicate`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Gagal menduplikasi kuesioner.");
+        setDuplicatingId(null);
+        return;
+      }
+      setNotice(
+        `Kuesioner "${s.title}" berhasil diduplikasi sebagai draf (${json.data.code}, status Nonaktif). Klik Kelola Pertanyaan untuk menyunting dan mengaktifkannya.`
+      );
+      setDuplicatingId(null);
+      loadSurveys();
+    } catch {
+      setError("Koneksi terganggu saat menduplikasi kuesioner.");
+      setDuplicatingId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
@@ -207,6 +234,15 @@ export default function AdminSurveysPage() {
           Buat Kuesioner Baru
         </button>
       </div>
+
+      {notice ? (
+        <div
+          role="status"
+          className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-md px-4 py-3 text-sm font-semibold text-[#065F46]"
+        >
+          {notice}
+        </div>
+      ) : null}
 
       {loading ? (
         <LoadingState message="Memuat daftar kuesioner survei..." />
@@ -246,13 +282,21 @@ export default function AdminSurveysPage() {
                   {s._count.responses} respon tercatat
                 </p>
               </div>
-              <div className="shrink-0">
+              <div className="flex flex-wrap gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => openEditSurvey(s)}
                   className="min-h-[44px] px-4 py-2 rounded-md bg-[#10243E] text-white text-sm font-semibold hover:bg-[#1A365D] cursor-pointer"
                 >
                   Kelola Pertanyaan
+                </button>
+                <button
+                  type="button"
+                  disabled={duplicatingId === s.id}
+                  onClick={() => handleDuplicate(s)}
+                  className="min-h-[44px] px-4 py-2 rounded-md border border-[#64748B] bg-white text-[#111827] text-sm font-semibold hover:border-[#10243E] hover:bg-[#F5F7FA] cursor-pointer disabled:opacity-60"
+                >
+                  {duplicatingId === s.id ? "Menduplikasi..." : "Duplikasi"}
                 </button>
               </div>
             </article>

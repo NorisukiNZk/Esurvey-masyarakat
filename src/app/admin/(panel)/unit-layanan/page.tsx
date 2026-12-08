@@ -233,6 +233,13 @@ export default function AdminUnitsPage() {
                           <IconQr className="w-4 h-4" />
                           QR Code
                         </button>
+                        <a
+                          href={`/api/admin/units/${u.id}/scorecard`}
+                          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-md bg-[#9A4A06] text-white text-xs font-semibold hover:bg-[#7C3A04]"
+                        >
+                          <IconDownload className="w-4 h-4" />
+                          Rapor PDF
+                        </a>
                         {canEdit ? (
                           <>
                             <button
