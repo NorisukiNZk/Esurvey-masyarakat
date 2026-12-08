@@ -1,6 +1,6 @@
 # DESIGN.md: Arah Visual Aplikasi E-Survey Polri
 
-> Reading this as: Aplikasi portal survei layanan publik lintas usia (termasuk masyarakat usia 30 sampai 60+ tahun) dan dashboard evaluasi resmi instansi Polri (1 Satker/Polres), dengan bahasa visual formal-sivik yang tenang, sangat mudah dibaca, dan terpandu langkah demi langkah, dial `ENERGY 1 / RHYTHM 2 / MOTION 1`.
+> Reading this as: Aplikasi portal survei layanan publik lintas usia (termasuk masyarakat usia 30 sampai 60+ tahun) dan dashboard evaluasi resmi instansi Polri (1 Satker/Polres), dengan bahasa visual formal-sivik yang tenang, sangat mudah dibaca, dan terpandu langkah demi langkah, dial `ENERGY 1 / RHYTHM 2 / MOTION 2`.
 
 ## 1. Identitas & Prinsip Ramah Semua Umur (30 - 60+ Tahun)
 - **Nama Produk:** E-Survey Polri (Penilaian Pelayanan Masyarakat)
@@ -13,10 +13,10 @@
   - Tampilan eksekutif formal untuk operator RBP dan Pimpinan Polres (Kapolres/Kasat): fokus pada keputusan evaluasi, angka `tabular-nums`, dan 6+ laporan siap cetak.
 
 ## 2. Dials (antislop Part 3)
-- **Dial:** `ENERGY 1 / RHYTHM 2 / MOTION 1`
+- **Dial:** `ENERGY 1 / RHYTHM 2 / MOTION 2`
   - **ENERGY 1 (Calm / Civic Authority):** Tenang, berwibawa, tidak membuat mata lelah.
   - **RHYTHM 2 (Balanced with Intentional Breaks):** Proporsi layar mengikuti prioritas keputusan, bukan deretan kartu identik.
-  - **MOTION 1 (Functional Transitions Only):** Hanya transisi state hover/focus yang lembut (150ms). Tanpa animasi melayang atau berkedip.
+  - **MOTION 2 (Functional & Spatial Transitions):** Animasi buka/tutup pop-up modal (`210ms`/`160ms`), slide drawer mobile (`230ms`/`170ms`), transisi panel tab laporan (`200ms`), transisi maju/mundur pertanyaan survei (`220ms`), toast notifikasi, dan konfirmasi centang satu kali (`220ms`). Seluruh gerak memakai properti GPU (`transform`, `opacity`), tanpa animasi loop/melayang/berkedip, dan otomatis dinonaktifkan saat perangkat mengaktifkan `prefers-reduced-motion: reduce`.
 
 ## 3. Palet Warna (Terverifikasi WCAG AA)
 Dibatasi 2 warna inti + 1 aksen tunggal + warna semantik khusus status/skala (selalu berpasangan dengan label teks):

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -9,10 +9,22 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#10243E",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   title: "E-Survey Polri | Penilaian Kinerja Pelayanan Masyarakat",
   description:
     "Portal Survei Kepuasan Masyarakat (SKM) dan Persepsi Anti Korupsi (SPAK) untuk evaluasi kinerja unit pelayanan publik Polri.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "E-Survey Polri",
+  },
 };
 
 export default function RootLayout({

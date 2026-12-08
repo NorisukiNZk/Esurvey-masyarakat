@@ -68,7 +68,7 @@ export function HorizontalRankingChart({
                   style={{ left: "88.31%" }}
                 />
                 <div
-                  className="h-full rounded-r transition-all duration-150"
+                  className="h-full rounded-r transition-[width] duration-300 ease-out"
                   style={{
                     width: `${clamped}%`,
                     backgroundColor: barColor,
@@ -196,7 +196,8 @@ export function VerticalElementChart({ items }: { items: VerticalBarItem[] }) {
                   height={h}
                   rx={4}
                   fill={isLowest ? "#9A4A06" : "#10243E"}
-                  opacity={isSelected ? 1 : 0.85}
+                  opacity={isSelected ? 1 : 0.8}
+                  className="transition-opacity duration-200"
                 />
                 <text
                   x={cx}
@@ -225,7 +226,10 @@ export function VerticalElementChart({ items }: { items: VerticalBarItem[] }) {
       </div>
 
       {selected ? (
-        <div className="px-4 py-2.5 rounded-md bg-[#F5F7FA] border border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div
+          key={selected.code}
+          className="px-4 py-2.5 rounded-md bg-[#F5F7FA] border border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm anim-panel-enter"
+        >
           <span className="font-semibold text-[#111827]">
             <strong className="text-[#10243E] mr-1.5">{selected.code}</strong>
             {selected.name}
@@ -355,6 +359,7 @@ export function TrendLineChart({ points }: { points: TrendPointItem[] }) {
                   fill={isSel ? "#9A4A06" : "#FFFFFF"}
                   stroke="#10243E"
                   strokeWidth="2.5"
+                  className="transition-all duration-200"
                 />
                 <text
                   x={cx}
@@ -383,7 +388,10 @@ export function TrendLineChart({ points }: { points: TrendPointItem[] }) {
       </div>
 
       {selected ? (
-        <div className="px-4 py-2.5 rounded-md bg-[#F5F7FA] border border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div
+          key={selected.label}
+          className="px-4 py-2.5 rounded-md bg-[#F5F7FA] border border-[#CBD5E1] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm anim-panel-enter"
+        >
           <span className="font-bold text-[#10243E]">{selected.label}</span>
           <span className="text-[#111827] font-semibold tabular-nums">
             IKM {formatDecimalId(selected.ikmScore, 2)} | {selected.respondentCount} responden

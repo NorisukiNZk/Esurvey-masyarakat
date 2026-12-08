@@ -5,6 +5,7 @@ import { FOLLOWUP_CATEGORY_LABELS, formatDateId } from "@/pustaka/konstanta";
 import { FollowUpStatusBadge } from "@/komponen/LencanaStatus";
 import { EmptyState, ErrorState, LoadingState } from "@/komponen/TampilanStatus";
 import { Modal } from "@/komponen/DialogModal";
+import { useToast } from "@/komponen/NotifikasiToast";
 import type { SessionPayload } from "@/pustaka/autentikasi/jwt";
 
 interface FollowUpRow {
@@ -24,6 +25,7 @@ interface FollowUpRow {
 }
 
 export default function AdminFollowUpsPage() {
+  const { showToast } = useToast();
   const [items, setItems] = useState<FollowUpRow[]>([]);
   const [session, setSession] = useState<SessionPayload | null>(null);
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -97,18 +99,43 @@ export default function AdminFollowUpsPage() {
     e.preventDefault();
     if (!editing) return;
     setSaving(true);
-    await fetch(`/api/admin/follow-ups/${editing.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        status: editStatus,
-        category: editCategory,
-        actionNotes: editNotes,
-      }),
-    });
-    setSaving(false);
-    setEditing(null);
-    loadFollowUps();
+    try {
+      const res = await fetch(`/api/admin/follow-ups/${editing.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: editStatus,
+          category: editCategory,
+          actionNotes: editNotes,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast({
+          tone: "error",
+          title: "Gagal menyimpan tindak lanjut",
+          description: json.error || "Periksa kembali isian Anda lalu coba lagi.",
+        });
+        setSaving(false);
+        return;
+      }
+      const refCode = editing.response.referenceCode;
+      setSaving(false);
+      setEditing(null);
+      showToast({
+        tone: "success",
+        title: "Tindak lanjut diperbarui",
+        description: `Status masukan ${refCode} berhasil disimpan.`,
+      });
+      loadFollowUps();
+    } catch {
+      showToast({
+        tone: "error",
+        title: "Koneksi terganggu",
+        description: "Tidak dapat menyimpan pembaruan tindak lanjut saat ini.",
+      });
+      setSaving(false);
+    }
   }
 
   return (

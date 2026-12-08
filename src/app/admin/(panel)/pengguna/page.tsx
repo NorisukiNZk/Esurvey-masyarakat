@@ -5,6 +5,8 @@ import { ROLE_LABELS, UserRole, formatDateId } from "@/pustaka/konstanta";
 import { ActiveStatusBadge } from "@/komponen/LencanaStatus";
 import { ErrorState, LoadingState } from "@/komponen/TampilanStatus";
 import { Modal } from "@/komponen/DialogModal";
+import { useToast } from "@/komponen/NotifikasiToast";
+import { IndikatorKekuatanSandi } from "@/komponen/IndikatorKekuatanSandi";
 
 interface UserRow {
   id: string;
@@ -23,6 +25,7 @@ interface PendingResetRequest {
 }
 
 export default function AdminUsersPage() {
+  const { showToast } = useToast();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [resetRequests, setResetRequests] = useState<PendingResetRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,6 +93,11 @@ export default function AdminUsersPage() {
       setCreateOpen(false);
       setSaving(false);
       setNotice(`Akun ${json.data.username} berhasil ditambahkan.`);
+      showToast({
+        tone: "success",
+        title: "Akun baru ditambahkan",
+        description: `Username ${json.data.username} sudah siap digunakan untuk masuk.`,
+      });
       loadUsers();
     } catch {
       setFormErr("Koneksi terganggu.");
@@ -138,11 +146,15 @@ export default function AdminUsersPage() {
       }
       setEditing(null);
       setEditSaving(false);
-      setNotice(
-        resetPassword
-          ? `Akun ${editing.username} diperbarui dan password berhasil direset.`
-          : `Profil dan peran akun ${editing.username} berhasil diperbarui.`
-      );
+      const updateMsg = resetPassword
+        ? `Akun ${editing.username} diperbarui dan password berhasil direset.`
+        : `Profil dan peran akun ${editing.username} berhasil diperbarui.`;
+      setNotice(updateMsg);
+      showToast({
+        tone: "success",
+        title: resetPassword ? "Kata sandi berhasil direset" : "Profil akun diperbarui",
+        description: updateMsg,
+      });
       loadUsers();
     } catch {
       setEditErr("Koneksi terganggu saat memperbarui akun.");
@@ -162,9 +174,13 @@ export default function AdminUsersPage() {
       setError(json.error || "Gagal mengubah status akun.");
       return;
     }
-    setNotice(
-      `Akun ${u.username} sekarang berstatus ${!u.isActive ? "Aktif" : "Nonaktif"}.`
-    );
+    const statusMsg = `Akun ${u.username} sekarang berstatus ${!u.isActive ? "Aktif" : "Nonaktif"}.`;
+    setNotice(statusMsg);
+    showToast({
+      tone: "info",
+      title: "Status akun diperbarui",
+      description: statusMsg,
+    });
     loadUsers();
   }
 
@@ -351,6 +367,7 @@ export default function AdminUsersPage() {
               placeholder="Masukkan password awal"
               className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] text-sm"
             />
+            <IndikatorKekuatanSandi password={password} />
           </div>
           <div>
             <label htmlFor="usr-r" className="block text-xs font-semibold text-[#111827] mb-1">
@@ -438,6 +455,7 @@ export default function AdminUsersPage() {
               placeholder="Kosongkan jika tidak mereset password"
               className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] text-sm"
             />
+            <IndikatorKekuatanSandi password={resetPassword} />
           </div>
           <div className="pt-2 flex justify-end gap-2">
             <button

@@ -5,6 +5,7 @@ import { SURVEY_CATEGORY_LABELS } from "@/pustaka/konstanta";
 import { ActiveStatusBadge } from "@/komponen/LencanaStatus";
 import { EmptyState, ErrorState, LoadingState } from "@/komponen/TampilanStatus";
 import { Modal } from "@/komponen/DialogModal";
+import { useToast } from "@/komponen/NotifikasiToast";
 
 interface QuestionDraft {
   id?: string;
@@ -33,6 +34,7 @@ interface SurveyRow {
 }
 
 export default function AdminSurveysPage() {
+  const { showToast } = useToast();
   const [surveys, setSurveys] = useState<SurveyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -185,6 +187,11 @@ export default function AdminSurveysPage() {
       }
       setModalOpen(false);
       setSaving(false);
+      showToast({
+        tone: "success",
+        title: editing ? "Kuesioner diperbarui" : "Kuesioner baru dibuat",
+        description: `Perubahan pada "${title}" telah disimpan.`,
+      });
       loadSurveys();
     } catch {
       setFormErr("Koneksi terganggu saat menyimpan.");
@@ -209,6 +216,11 @@ export default function AdminSurveysPage() {
       setNotice(
         `Kuesioner "${s.title}" berhasil diduplikasi sebagai draf (${json.data.code}, status Nonaktif). Klik Kelola Pertanyaan untuk menyunting dan mengaktifkannya.`
       );
+      showToast({
+        tone: "success",
+        title: "Kuesioner berhasil diduplikasi",
+        description: `Draf ${json.data.code} tersimpan dengan status Nonaktif.`,
+      });
       setDuplicatingId(null);
       loadSurveys();
     } catch {

@@ -12,6 +12,7 @@ import {
 } from "@/pustaka/konstanta";
 import { EmptyState, ErrorState, LoadingState } from "@/komponen/TampilanStatus";
 import { Modal } from "@/komponen/DialogModal";
+import { useToast } from "@/komponen/NotifikasiToast";
 import type { SessionPayload } from "@/pustaka/autentikasi/jwt";
 
 interface ResponseItem {
@@ -34,6 +35,7 @@ interface ResponseItem {
 }
 
 export default function AdminResponsesPage() {
+  const { showToast } = useToast();
   const [items, setItems] = useState<ResponseItem[]>([]);
   const [session, setSession] = useState<SessionPayload | null>(null);
   const [page, setPage] = useState(1);
@@ -108,12 +110,37 @@ export default function AdminResponsesPage() {
 
   async function toggleModeration(item: ResponseItem) {
     const nextStatus = item.validationStatus === "VALID" ? "FLAGGED_SPAM" : "VALID";
-    await fetch(`/api/admin/responses/${item.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ validationStatus: nextStatus }),
-    });
-    loadResponses();
+    try {
+      const res = await fetch(`/api/admin/responses/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ validationStatus: nextStatus }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        showToast({
+          tone: "error",
+          title: "Gagal memperbarui moderasi",
+          description: json.error || "Terjadi kendala saat memperbarui status respon.",
+        });
+        return;
+      }
+      showToast({
+        tone: "success",
+        title:
+          nextStatus === "VALID"
+            ? "Respon ditandai Valid"
+            : "Respon ditandai Anomali",
+        description: `Kode bukti ${item.referenceCode} telah diperbarui pada perhitungan laporan.`,
+      });
+      loadResponses();
+    } catch {
+      showToast({
+        tone: "error",
+        title: "Koneksi terganggu",
+        description: "Tidak dapat memperbarui status moderasi respon.",
+      });
+    }
   }
 
   return (

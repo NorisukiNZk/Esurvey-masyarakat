@@ -41,8 +41,16 @@ export default async function UnitSurveyPage({
     notFound();
   }
 
+  const requestedSurvey = sp.survey?.trim().toUpperCase();
   const initialSurvey =
-    (sp.survey ? surveys.find((s) => s.code === sp.survey) : null) ??
+    (requestedSurvey
+      ? surveys.find(
+          (s) =>
+            s.code.toUpperCase() === requestedSurvey ||
+            s.category.toUpperCase() === requestedSurvey ||
+            s.id === sp.survey
+        )
+      : null) ??
     surveys.find((s) => s.isDefault) ??
     surveys[0];
 

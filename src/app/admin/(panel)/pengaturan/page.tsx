@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { BrandMark } from "@/komponen/LogoSatker";
 import { ErrorState, LoadingState } from "@/komponen/TampilanStatus";
 import { Modal } from "@/komponen/DialogModal";
+import { useToast } from "@/komponen/NotifikasiToast";
+import { IndikatorKekuatanSandi } from "@/komponen/IndikatorKekuatanSandi";
 import type { SessionPayload } from "@/pustaka/autentikasi/jwt";
 
 interface SettingData {
@@ -20,6 +22,7 @@ interface SettingData {
 }
 
 export default function AdminSettingsPage() {
+  const { showToast } = useToast();
   const [form, setForm] = useState<SettingData | null>(null);
   const [session, setSession] = useState<SessionPayload | null>(null);
   const [demoCounts, setDemoCounts] = useState<{ demoResponses: number; realResponses: number } | null>(
@@ -102,6 +105,11 @@ export default function AdminSettingsPage() {
       }
       setForm(json.data);
       setNotice("Pengaturan Satker dan format kop surat laporan PDF berhasil disimpan.");
+      showToast({
+        tone: "success",
+        title: "Pengaturan Satker disimpan",
+        description: "Identitas Satker dan kop surat laporan PDF telah diperbarui.",
+      });
       setSaving(false);
     } catch {
       setError("Koneksi terganggu saat menyimpan.");
@@ -127,6 +135,11 @@ export default function AdminSettingsPage() {
       }
       setForm(json.data);
       setNotice("Logo resmi Satker berhasil diperbarui.");
+      showToast({
+        tone: "success",
+        title: "Logo resmi diperbarui",
+        description: "Logo baru langsung diterapkan pada portal publik dan PDF resmi.",
+      });
       setUploading(false);
     } catch {
       setError("Gagal mengunggah berkas logo.");
@@ -155,6 +168,11 @@ export default function AdminSettingsPage() {
       setNewPassword("");
       setConfirmPassword("");
       setPwOk("Password akun Anda berhasil diperbarui.");
+      showToast({
+        tone: "success",
+        title: "Kata sandi diperbarui",
+        description: "Gunakan kata sandi baru Anda pada sesi masuk berikutnya.",
+      });
       setPwSaving(false);
     } catch {
       setPwErr("Koneksi terganggu saat memperbarui password.");
@@ -179,6 +197,11 @@ export default function AdminSettingsPage() {
       setNotice(
         `${json.data.deletedCount} data respon simulasi berhasil dihapus. Data asli, akun, unit layanan, dan pengaturan tetap utuh.`
       );
+      showToast({
+        tone: "success",
+        title: "Data simulasi dibersihkan",
+        description: `${json.data.deletedCount} respon simulasi berhasil dihapus.`,
+      });
       loadSettings();
     } catch {
       setError("Koneksi terganggu saat menghapus data simulasi.");
@@ -430,6 +453,7 @@ export default function AdminSettingsPage() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#64748B] text-sm"
                 />
+                <IndikatorKekuatanSandi password={newPassword} />
               </div>
               <div>
                 <label htmlFor="pw-conf" className="block text-xs font-semibold text-[#111827] mb-1">
@@ -471,6 +495,13 @@ export default function AdminSettingsPage() {
               </div>
               <a
                 href="/api/admin/backup"
+                onClick={() =>
+                  showToast({
+                    tone: "info",
+                    title: "Mengunduh arsip cadangan JSON",
+                    description: "Berkas cadangan data sistem sedang disiapkan oleh server.",
+                  })
+                }
                 className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-md bg-[#10243E] text-white text-sm font-semibold hover:bg-[#1A365D] transition-colors shrink-0"
               >
                 Unduh Cadangan (.json)

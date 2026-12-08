@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { ActiveStatusBadge } from "@/komponen/LencanaStatus";
 import { EmptyState, ErrorState, LoadingState } from "@/komponen/TampilanStatus";
 import { Modal } from "@/komponen/DialogModal";
+import { useToast } from "@/komponen/NotifikasiToast";
 import { IconDownload, IconPrinter, IconQr } from "@/komponen/Ikon";
 import type { SessionPayload } from "@/pustaka/autentikasi/jwt";
 
@@ -26,6 +27,7 @@ interface QrPayload {
 }
 
 export default function AdminUnitsPage() {
+  const { showToast } = useToast();
   const [units, setUnits] = useState<UnitRow[]>([]);
   const [session, setSession] = useState<SessionPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -139,6 +141,11 @@ export default function AdminUnitsPage() {
       }
       setFormOpen(false);
       setSaving(false);
+      showToast({
+        tone: "success",
+        title: editing ? "Unit layanan diperbarui" : "Unit layanan ditambahkan",
+        description: `${name} kini siap digunakan pada portal survei dan QR Code.`,
+      });
       loadUnits();
     } catch {
       setFormErr("Koneksi terputus saat menyimpan.");
@@ -147,12 +154,33 @@ export default function AdminUnitsPage() {
   }
 
   async function toggleActive(u: UnitRow) {
-    await fetch(`/api/admin/units/${u.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !u.isActive }),
-    });
-    loadUnits();
+    try {
+      const res = await fetch(`/api/admin/units/${u.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !u.isActive }),
+      });
+      if (!res.ok) {
+        showToast({
+          tone: "error",
+          title: "Gagal mengubah status unit",
+          description: `Status ${u.name} belum dapat diubah.`,
+        });
+        return;
+      }
+      showToast({
+        tone: "info",
+        title: !u.isActive ? "Unit layanan diaktifkan" : "Unit layanan dinonaktifkan",
+        description: `${u.name} sekarang berstatus ${!u.isActive ? "Aktif" : "Nonaktif"}.`,
+      });
+      loadUnits();
+    } catch {
+      showToast({
+        tone: "error",
+        title: "Koneksi terganggu",
+        description: "Gagal menghubungi server saat mengubah status unit.",
+      });
+    }
   }
 
   function openQrModal(u: UnitRow) {
@@ -454,6 +482,11 @@ export default function AdminUnitsPage() {
                       document.body.removeChild(el);
                     }
                     setCopied(true);
+                    showToast({
+                      tone: "success",
+                      title: "Tautan QR berhasil disalin",
+                      description: qrData.targetUrl,
+                    });
                   } catch {
                     setCopied(false);
                   }

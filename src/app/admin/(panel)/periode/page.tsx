@@ -5,6 +5,7 @@ import { PERIOD_TYPE_LABELS, formatDateId } from "@/pustaka/konstanta";
 import { ActiveStatusBadge } from "@/komponen/LencanaStatus";
 import { EmptyState, ErrorState, LoadingState } from "@/komponen/TampilanStatus";
 import { Modal } from "@/komponen/DialogModal";
+import { useToast } from "@/komponen/NotifikasiToast";
 
 interface PeriodRow {
   id: string;
@@ -20,6 +21,7 @@ interface PeriodRow {
 }
 
 export default function AdminPeriodsPage() {
+  const { showToast } = useToast();
   const [periods, setPeriods] = useState<PeriodRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +101,11 @@ export default function AdminPeriodsPage() {
       setOpen(false);
       setSaving(false);
       setNotice(`Periode "${json.data.name}" berhasil ditambahkan.`);
+      showToast({
+        tone: "success",
+        title: "Periode survei ditambahkan",
+        description: `Periode "${json.data.name}" berhasil disimpan.`,
+      });
       loadPeriods();
     } catch {
       setFormErr("Koneksi terganggu.");
@@ -137,6 +144,11 @@ export default function AdminPeriodsPage() {
       setEditing(null);
       setEditSaving(false);
       setNotice(`Periode "${json.data.name}" berhasil diperbarui (target ${json.data.targetRespondents}).`);
+      showToast({
+        tone: "success",
+        title: "Periode diperbarui",
+        description: `"${json.data.name}" (target ${json.data.targetRespondents} responden).`,
+      });
       loadPeriods();
     } catch {
       setEditErr("Koneksi terganggu.");
@@ -146,13 +158,34 @@ export default function AdminPeriodsPage() {
 
   async function activatePeriod(id: string) {
     setNotice(null);
-    await fetch(`/api/admin/periods/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: true }),
-    });
-    setNotice("Periode aktif berhasil diperbarui.");
-    loadPeriods();
+    try {
+      const res = await fetch(`/api/admin/periods/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: true }),
+      });
+      if (!res.ok) {
+        showToast({
+          tone: "error",
+          title: "Gagal mengaktifkan periode",
+          description: "Terjadi kendala saat memperbarui periode aktif.",
+        });
+        return;
+      }
+      setNotice("Periode aktif berhasil diperbarui.");
+      showToast({
+        tone: "success",
+        title: "Periode aktif diperbarui",
+        description: "Respon masyarakat berikutnya akan tercatat pada periode ini.",
+      });
+      loadPeriods();
+    } catch {
+      showToast({
+        tone: "error",
+        title: "Koneksi terganggu",
+        description: "Tidak dapat menghubungi server saat mengaktifkan periode.",
+      });
+    }
   }
 
   return (

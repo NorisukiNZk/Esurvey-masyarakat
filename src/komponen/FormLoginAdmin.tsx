@@ -290,7 +290,7 @@ export function AdminLoginClient({ satker, activePeriodName }: AdminLoginClientP
         <div className="flex-1 w-full flex items-center justify-center">
           <div className="w-full max-w-[460px] bg-white border border-[#CBD5E1] border-t-4 border-t-[#10243E] rounded-lg overflow-hidden">
             {mode === "login" ? (
-              <>
+              <div key="mode-login" className="anim-panel-enter">
                 <div className="px-6 sm:px-8 pt-6 sm:pt-7 pb-5 border-b border-[#EEF2F6] space-y-3">
                   <div>
                     <p className="text-[11px] font-bold tracking-wider text-[#9A4A06]">
@@ -325,7 +325,7 @@ export function AdminLoginClient({ satker, activePeriodName }: AdminLoginClientP
                   {error ? (
                     <div
                       role="alert"
-                      className="bg-[#FEF2F2] border border-[#FECACA] rounded-md p-3.5 flex items-start gap-2.5"
+                      className="bg-[#FEF2F2] border border-[#FECACA] rounded-md p-3.5 flex items-start gap-2.5 anim-panel-enter"
                     >
                       <IconAlert className="w-5 h-5 text-[#B91C1C] shrink-0 mt-0.5" />
                       <p className="text-sm font-medium text-[#B91C1C]">{error}</p>
@@ -404,7 +404,7 @@ export function AdminLoginClient({ satker, activePeriodName }: AdminLoginClientP
                         </button>
                       </div>
                       {capsLockOn ? (
-                        <p className="mt-1.5 text-xs font-semibold text-[#92400E]">
+                        <p className="mt-1.5 text-xs font-semibold text-[#92400E] anim-panel-enter">
                           Perhatian: tombol Caps Lock pada keyboard sedang aktif.
                         </p>
                       ) : null}
@@ -413,7 +413,7 @@ export function AdminLoginClient({ satker, activePeriodName }: AdminLoginClientP
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full min-h-[50px] px-5 py-3 rounded-md bg-[#10243E] text-white text-base font-bold hover:bg-[#1A365D] transition-colors cursor-pointer disabled:opacity-60"
+                      className="w-full min-h-[50px] px-5 py-3 rounded-md bg-[#10243E] text-white text-base font-bold hover:bg-[#1A365D] transition-all duration-150 active:scale-[0.985] cursor-pointer disabled:opacity-60"
                     >
                       {loading ? "Memverifikasi Akun..." : "Masuk ke Dashboard"}
                     </button>
@@ -426,10 +426,10 @@ export function AdminLoginClient({ satker, activePeriodName }: AdminLoginClientP
                     </span>
                   </div>
                 </div>
-              </>
+              </div>
             ) : (
               /* MODE LUPA KATA SANDI */
-              <>
+              <div key="mode-forgot" className="anim-panel-enter">
                 <div className="px-6 sm:px-8 pt-5 pb-4 border-b border-[#EEF2F6] space-y-3">
                   <button
                     type="button"
@@ -455,13 +455,13 @@ export function AdminLoginClient({ satker, activePeriodName }: AdminLoginClientP
 
                 <div className="px-6 sm:px-8 py-5 space-y-4">
                   {resetResult ? (
-                    <div className="space-y-4">
+                    <div className="space-y-4 anim-panel-enter">
                       <div
                         role="status"
                         className="bg-[#ECFDF5] border border-[#A7F3D0] rounded-lg p-4 space-y-3"
                       >
                         <div className="flex items-center gap-2 text-[#065F46] font-bold text-sm">
-                          <IconCheck className="w-5 h-5 shrink-0" />
+                          <IconCheck className="w-5 h-5 shrink-0 anim-pop-once" />
                           <span>Permohonan Reset Berhasil Dicatat</span>
                         </div>
                         <div className="bg-white border border-[#A7F3D0] rounded-md px-3.5 py-2.5 flex items-center justify-between gap-2">
@@ -562,15 +562,20 @@ export function AdminLoginClient({ satker, activePeriodName }: AdminLoginClientP
                             placeholder="Contoh: Bripda Andi - Operator Loket SKCK (0812xxxx)"
                             className="w-full px-3.5 py-2.5 rounded-md border border-[#64748B] bg-white text-[#111827] text-sm"
                           />
-                          <p className="mt-1 text-[11px] text-[#475569]">
-                            Catatan ini hanya tampil pada panel Super Admin untuk memverifikasi bahwa permohonan benar berasal dari Anda.
-                          </p>
+                          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-[#475569]">
+                            <span>
+                              Catatan ini hanya tampil pada panel Super Admin untuk memverifikasi permohonan Anda.
+                            </span>
+                            <span className="font-semibold tabular-nums shrink-0">
+                              {contactNote.length}/160
+                            </span>
+                          </div>
                         </div>
 
                         <button
                           type="submit"
                           disabled={resetLoading}
-                          className="w-full min-h-[48px] px-5 py-2.5 rounded-md bg-[#9A4A06] text-white text-sm font-bold hover:bg-[#7C3A04] transition-colors cursor-pointer disabled:opacity-60"
+                          className="w-full min-h-[48px] px-5 py-2.5 rounded-md bg-[#9A4A06] text-white text-sm font-bold hover:bg-[#7C3A04] transition-all duration-150 active:scale-[0.985] cursor-pointer disabled:opacity-60"
                         >
                           {resetLoading ? "Mengirim Permohonan..." : "Kirim Permohonan Reset"}
                         </button>
@@ -587,7 +592,7 @@ export function AdminLoginClient({ satker, activePeriodName }: AdminLoginClientP
                     </>
                   )}
                 </div>
-              </>
+              </div>
             )}
           </div>
         </div>

@@ -92,7 +92,7 @@ export default async function PublicHomePage() {
                 <Link
                   key={unit.id}
                   href={`/s/${unit.slug}?channel=WEB`}
-                  className="group bg-white border-2 border-[#CBD5E1] rounded-lg p-5 sm:p-6 flex flex-col justify-between gap-5 hover:border-[#10243E] hover:bg-[#FFFFFF] transition-colors"
+                  className="group bg-white border-2 border-[#CBD5E1] rounded-lg p-5 sm:p-6 flex flex-col justify-between gap-5 hover:border-[#10243E] hover:bg-[#FFFFFF] hover:shadow-sm transition-all duration-200 active:scale-[0.99]"
                 >
                   <div className="flex items-start gap-4">
                     <div className="w-12 h-12 rounded-md bg-[#EEF2F6] text-[#10243E] group-hover:bg-[#10243E] group-hover:text-[#FBBF24] transition-colors flex items-center justify-center shrink-0">

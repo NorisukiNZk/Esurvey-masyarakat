@@ -223,7 +223,7 @@ Agar HP masyarakat atau tablet loket di jaringan Wi-Fi yang sama bisa membuka ap
 
 ### Akun Awal Hasil Seed
 
-> **Penting:** Segera ubah password default melalui menu **Pengaturan Satker** (untuk akun sendiri) dan **Pengguna & Peran** (`/admin/users`) sebelum aplikasi dipakai pada operasional resmi.
+> **Penting:** Segera ubah password default melalui menu **Pengaturan Satker** (`/admin/pengaturan`) untuk akun sendiri dan **Pengguna & Peran** (`/admin/pengguna`) sebelum aplikasi dipakai pada operasional resmi.
 
 | Peran | Username | Password Default | Hak Akses |
 | :--- | :--- | :--- | :--- |
@@ -247,17 +247,18 @@ Agar HP masyarakat atau tablet loket di jaringan Wi-Fi yang sama bisa membuka ap
 
 ### Portal Masyarakat (`/`, `/s/[slug]`, `/kiosk/[slug]`, `/hasil-ikm`, `/cek-status`)
 - **Akses langsung tanpa login:** masyarakat cukup memilih unit layanan di beranda atau memindai QR Code di meja loket agar unit layanan langsung terpilih otomatis.
-- **Ramah usia 30 - 60+ tahun & responsif di semua layar:** header publik 1 baris ramping di HP, footer konsisten, pengisian terpandu satu pertanyaan per layar, tombol **Perbesar Huruf**, indikator `"Sudah dipilih"`, dan 4 pilihan jawaban besar dengan ikon ekspresi garis SVG.
+- **Ramah usia 30 - 60+ tahun & responsif di semua layar:** header publik 1 baris ramping di HP, footer konsisten, pengisian terpandu satu pertanyaan per layar dengan transisi maju/mundur yang jelas (`prefers-reduced-motion` didukung penuh), tombol **Perbesar Huruf**, **simpan draf otomatis** di mode Web/QR agar jawaban tidak hilang saat refresh, penghitung karakter saran, indikator `"Sudah dipilih"`, dan 4 pilihan jawaban besar dengan ikon ekspresi garis SVG.
+- **Bukti Survei Praktis & Tawaran Lanjut SPAK (`/terima-kasih`):** dilengkapi tombol **Salin Kode Bukti**, **Cetak / Simpan Bukti**, tautan langsung ke pelacakan status, serta tawaran opsional 1 klik untuk melanjutkan ke Survei Persepsi Anti Korupsi (SPAK) setelah selesai mengisi SKM.
 - **Halaman Transparansi Publik (`/hasil-ikm`) & Cek Status Tindak Lanjut (`/cek-status`):** publikasi terbuka Nilai IKM Satker dan predikat mutu A/B/C/D secara agregat, serta pelacakan status penanganan masukan (`Baru`, `Diproses`, `Selesai`) dan tanggapan resmi petugas menggunakan Kode Bukti Survei.
-- **Mode Kiosk Loket (`/kiosk/[slug]`):** header terkunci agar warga tidak keluar ke halaman beranda, reset otomatis 5 detik setelah kirim, tombol `Mulai Ulang`, dan auto-reset 90 detik tanpa aktivitas.
+- **Mode Kiosk Loket & PWA Ringan (`/kiosk/[slug]`, `/manifest.webmanifest`):** mendukung pemasangan *Add to Home Screen* layar penuh di tablet loket, header terkunci agar warga tidak keluar ke beranda, reset otomatis 5 detik setelah kirim, tombol `Mulai Ulang`, dan auto-reset 90 detik tanpa aktivitas.
 - **Proteksi kualitas data:** rate limiting per IP ter-hash (tanpa menyimpan IP mentah) dan field honeypot anti-bot untuk mencegah spam massal.
 
 ### Admin Panel Berbasis Hak Akses (`/admin`)
-- **RBAC 3 Peran & Lencana Antrean Tugas:** `SUPER_ADMIN`, `OPERATOR`, dan `PIMPINAN` dengan sidebar desktop dan drawer mobile responsif yang menampilkan angka antrean keluhan baru, permohonan lupa kata sandi menunggu verifikasi, serta tanda peringatan jika periode aktif sudah berakhir.
+- **RBAC 3 Peran, Lencana Antrean, Toast & Lompat Cepat (`Ctrl + K`):** `SUPER_ADMIN`, `OPERATOR`, dan `PIMPINAN` dengan sidebar desktop dan drawer mobile beranimasi, lencana antrean keluhan baru / permohonan reset sandi / periode berakhir, notifikasi toast untuk setiap aksi simpan, serta jendela pencarian cepat **`Ctrl + K`** untuk melompat langsung ke menu operasional maupun 7 tab laporan.
 - **Dashboard Eksekutif & Rekomendasi Perbaikan Otomatis:** menampilkan nilai IKM dan predikat mutu Satker, pengingat otomatis periode berakhir, progres target sampel, 3 unsur terendah beserta rekomendasi langkah perbaikan otomatis (U1 - U9 & SPAK), pengaduan belum ditangani, grafik perbandingan unit, dan grafik tren triwulan.
 - **Unit Layanan, Poster QR A4 & Rapor PDF Unit (`/admin/unit-layanan`, `/admin/unit-layanan/[id]/poster`):** tambah/ubah/aktifkan unit layanan, unduh QR PNG, cetak **Poster QR A4** ber-kop Satker, serta unduh **Rapor Kinerja PDF 1 halaman khusus per unit** untuk bahan rapat Kanit/Ka SPKT.
 - **Kuesioner Dinamis / Survey Builder (`/admin/kuesioner`):** template bawaan SKM 9 unsur dan SPAK 5 unsur, buat survei baru, **duplikasi kuesioner** sekali klik sebagai draf baru, ubah urutan pertanyaan (`Naik`/`Turun`), serta validasi minimal 1 pertanyaan aktif tanpa merusak snapshot data periode lama.
-- **Operasional, Backup & Keamanan:** manajemen periode & ubah target responden (`/admin/periode`), pencarian kode bukti + rentang tanggal + moderasi respon (`/admin/responden`), pencarian kode bukti + catatan tindak lanjut (`/admin/tindak-lanjut`), manajemen akun + antrean Lupa Kata Sandi (`/admin/pengguna`), ganti password, hapus data demo & **unduh cadangan data JSON** khusus Super Admin (`/admin/pengaturan`), anti brute-force login (HTTP 429), security HTTP headers, serta **Audit Log** dengan filter jenis aksi, petugas, dan pencarian (`/admin/log-aktivitas`).
+- **Operasional, Backup & Keamanan:** manajemen periode & ubah target responden (`/admin/periode`), pencarian kode bukti + rentang tanggal + moderasi respon (`/admin/responden`), pencarian kode bukti + catatan tindak lanjut (`/admin/tindak-lanjut`), manajemen akun + antrean Lupa Kata Sandi + indikator kekuatan kata sandi (`/admin/pengguna`), ganti password dengan indikator kekuatan sandi, hapus data demo & **unduh cadangan data JSON** khusus Super Admin (`/admin/pengaturan`), anti brute-force login (HTTP 429), security HTTP headers, serta **Audit Log** dengan filter jenis aksi, petugas, dan pencarian (`/admin/log-aktivitas`).
 
 ---
 
@@ -280,7 +281,7 @@ Perhitungan Indeks Kepuasan Masyarakat mengacu pada **PermenPANRB Nomor 14 Tahun
 
 ## Daftar 6 Laporan Wajib + Bonus Data Mentah
 
-Seluruh laporan tersedia di menu **Pusat 6+ Laporan** (`/admin/reports`) dengan filter terpadu (Instrumen Survei, Periode, Unit Layanan, dan Rentang Tanggal), pratinjau interaktif, cetak browser, serta ekspor berkas:
+Seluruh laporan tersedia di menu **Pusat 6+ Laporan** (`/admin/laporan`) dengan navigasi tab yang mendukung panah kiri/kanan keyboard, filter terpadu (Instrumen Survei, Periode, Unit Layanan, dan Rentang Tanggal), pratinjau interaktif, cetak browser, serta ekspor berkas:
 
 | No | Nama Laporan | Ringkasan Isi | Format Ekspor |
 | :--- | :--- | :--- | :--- |
@@ -388,7 +389,7 @@ Browser akan membuka antarmuka tabel database di `http://localhost:5555`.
 
 ### Mereset Database ke Kondisi Bersih
 
-- **Cara Paling Mudah (Menghapus Data Simulasi Demo Saja):** Login sebagai `superadmin`, buka **Pengaturan Satker** (`/admin/settings`), lalu klik **Hapus Data Simulasi Demo**.
+- **Cara Paling Mudah (Menghapus Data Simulasi Demo Saja):** Login sebagai `superadmin`, buka **Pengaturan Satker** (`/admin/pengaturan`), lalu klik **Hapus Data Simulasi Demo**.
 - **Cara Reset Total File Database SQLite:** Hentikan server terlebih dahulu (`Ctrl + C`), lalu jalankan:
   ```powershell
   Remove-Item -Force prisma\dev.db -ErrorAction SilentlyContinue
@@ -401,26 +402,30 @@ Browser akan membuka antarmuka tabel database di `http://localhost:5555`.
 Skema `prisma/schema.prisma` dirancang portabel ke MySQL/MariaDB tanpa perubahan kode aplikasi:
 
 1. Nyalakan service **MySQL** di XAMPP Control Panel.
-2. Buka phpMyAdmin (`http://localhost/phpmyadmin`) dan buat database kosong baru bernama `e_survey_polri`.
-3. Buka [prisma/schema.prisma](prisma/schema.prisma), ubah baris datasource:
+2. Cek kesiapan port MySQL, file `.env`, dan `prisma/schema.prisma` secara otomatis lewat skrip verifikasi:
+   ```powershell
+   npm run db:check:mysql
+   ```
+3. Buka phpMyAdmin (`http://localhost/phpmyadmin`) dan buat database kosong baru bernama `e_survey_polri`.
+4. Buka [prisma/schema.prisma](prisma/schema.prisma), ubah baris datasource:
    ```prisma
    datasource db {
      provider = "mysql"
      url      = env("DATABASE_URL")
    }
    ```
-4. Buka `.env`, ganti `DATABASE_URL`:
+5. Buka `.env`, ganti `DATABASE_URL`:
    ```env
    DATABASE_URL="mysql://root:@localhost:3306/e_survey_polri"
    ```
    *(Sesuaikan username/password MySQL jika akun `root` di komputer Anda menggunakan password.)*
-5. Sinkronkan skema dan isi data awal ke MySQL:
+6. Sinkronkan skema dan isi data awal ke MySQL:
    ```powershell
    npx prisma generate
    npx prisma db push
    npm run db:seed
    ```
-6. Jalankan ulang aplikasi dengan `npm run dev` (atau `npm run build` lalu `npm run start`).
+7. Jalankan ulang aplikasi dengan `npm run dev` (atau `npm run build` lalu `npm run start`).
 
 ---
 
@@ -455,4 +460,4 @@ npm run build
 | Port `3000` sudah digunakan (`EADDRINUSE`) | Ada proses server lain yang sedang memakai port `3000`. | Hentikan terminal server sebelumnya, atau jalankan di port lain: `npx next dev -p 3001`. |
 | `EPERM` atau database terkunci saat `prisma db push` di Windows | File `prisma/dev.db` sedang dibuka oleh server Next.js atau Prisma Studio. | Hentikan server Next.js dan Prisma Studio terlebih dahulu, jalankan perintah Prisma, lalu nyalakan server kembali. |
 | HP tidak bisa membuka alamat IP lokal (`http://192.168.x.x:3000`) | Berbeda jaringan Wi-Fi atau port `3000` diblokir Windows Defender Firewall. | Pastikan HP dan komputer berada di Wi-Fi yang sama, serta izinkan akses Node.js pada jaringan **Private** di Windows Defender Firewall. |
-| Lupa kata sandi akun `superadmin` (tidak ada Super Admin cadangan) | Kata sandi sudah diubah dan terlupa. | Jalankan perintah reset darurat di terminal folder proyek: `npx tsx -e "import bcrypt from 'bcryptjs'; import { PrismaClient } from '@prisma/client'; const p = new PrismaClient(); await p.user.update({ where: { username: 'superadmin' }, data: { passwordHash: await bcrypt.hash('PasswordBaru#2026', 10), isActive: true } }); await p.$disconnect();"` |
+| Lupa kata sandi akun `superadmin` (tidak ada Super Admin cadangan) | Kata sandi sudah diubah dan terlupa. | Jalankan perintah reset darurat di terminal folder proyek: `node -e "const { PrismaClient } = require('@prisma/client'); const bcrypt = require('bcryptjs'); (async () => { const p = new PrismaClient(); await p.user.update({ where: { username: 'superadmin' }, data: { passwordHash: await bcrypt.hash('AdminPolri#2026', 10), isActive: true } }); await p.\$disconnect(); console.log('Reset selesai'); })();"` |

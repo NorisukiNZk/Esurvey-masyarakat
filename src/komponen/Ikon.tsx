@@ -285,6 +285,34 @@ export function IconKey({ className = "w-5 h-5" }: IconProps) {
   );
 }
 
+export function IconSearch({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...baseProps}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.8-3.8" />
+    </svg>
+  );
+}
+
+export function IconCopy({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...baseProps}>
+      <rect x="9" y="9" width="11" height="11" rx="1.5" />
+      <path d="M5 15H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 3h9A1.5 1.5 0 0 1 14.5 4.5V5" />
+    </svg>
+  );
+}
+
+export function IconInfo({ className = "w-5 h-5" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} {...baseProps}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 10.5V16" />
+      <path d="M12 7.5h.01" />
+    </svg>
+  );
+}
+
 /**
  * Ikon ekspresi garis sederhana untuk skala penilaian 1 sampai 4.
  * Tujuan (R-04): memudahkan responden usia 30 - 60+ tahun mengenali tingkat kepuasan

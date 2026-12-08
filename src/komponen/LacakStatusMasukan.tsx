@@ -125,7 +125,7 @@ export function TrackStatusClient({ initialCode = "" }: { initialCode?: string }
       {error ? (
         <div
           role="alert"
-          className="bg-[#FEF2F2] border border-[#FECACA] rounded-lg p-4 sm:p-5 flex items-start gap-3"
+          className="bg-[#FEF2F2] border border-[#FECACA] rounded-lg p-4 sm:p-5 flex items-start gap-3 anim-panel-enter"
         >
           <IconAlert className="w-5 h-5 text-[#B91C1C] shrink-0 mt-0.5" />
           <div className="space-y-1">
@@ -136,7 +136,10 @@ export function TrackStatusClient({ initialCode = "" }: { initialCode?: string }
       ) : null}
 
       {result ? (
-        <section className="bg-white border border-[#CBD5E1] border-t-4 border-t-[#10243E] rounded-lg overflow-hidden">
+        <section
+          key={result.referenceCode}
+          className="bg-white border border-[#CBD5E1] border-t-4 border-t-[#10243E] rounded-lg overflow-hidden anim-panel-enter"
+        >
           <div className="px-6 py-5 border-b border-[#EEF2F6] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <p className="text-xs font-semibold text-[#475569]">Kode Bukti Survei</p>
@@ -215,7 +218,7 @@ export function TrackStatusClient({ initialCode = "" }: { initialCode?: string }
                                   : "bg-[#CBD5E1] text-[#475569]"
                               }`}
                             >
-                              <IconCheck className="w-3.5 h-3.5" />
+                              <IconCheck className={`w-3.5 h-3.5 ${done ? "anim-pop-once" : ""}`} />
                             </span>
                             <p
                               className={`text-xs sm:text-sm font-bold ${

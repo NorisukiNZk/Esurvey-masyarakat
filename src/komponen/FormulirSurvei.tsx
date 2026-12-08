@@ -76,7 +76,12 @@ export function SurveyFormClient({
   const [selectedSurveyId, setSelectedSurveyId] = useState(initialSurveyId);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [questionIndex, setQuestionIndex] = useState(0);
+  const [navDirection, setNavDirection] = useState<"forward" | "backward">("forward");
   const [viewAllQuestions, setViewAllQuestions] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftReady, setDraftReady] = useState(mode === "KIOSK");
+
+  const draftStorageKey = `esurvey_draft_${unit.slug}_${initialSurveyId}`;
 
   // Bagian 1: Data singkat responden (tanpa nama)
   const [gender, setGender] = useState("");
@@ -107,10 +112,20 @@ export function SurveyFormClient({
     [surveys, selectedSurveyId]
   );
 
+  const clearDraftStorage = useCallback(() => {
+    if (mode === "KIOSK") return;
+    try {
+      window.sessionStorage.removeItem(draftStorageKey);
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+  }, [mode, draftStorageKey]);
+
   const resetFormState = useCallback(() => {
     setKioskResult(null);
     setStep(1);
     setQuestionIndex(0);
+    setNavDirection("backward");
     setViewAllQuestions(false);
     setGender("");
     setAgeGroup("");
@@ -120,8 +135,128 @@ export function SurveyFormClient({
     setAnswers({});
     setFeedbackText("");
     setErrorMsg(null);
+    setDraftRestored(false);
     setCountdown(5);
-  }, []);
+    clearDraftStorage();
+  }, [clearDraftStorage]);
+
+  // R1: Pulihkan draf pengisian otomatis untuk mode Web/QR (nonaktif di Kiosk demi privasi loket)
+  useEffect(() => {
+    if (mode === "KIOSK") return;
+    try {
+      const raw = window.sessionStorage.getItem(draftStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          selectedSurveyId?: string;
+          step?: 1 | 2 | 3;
+          questionIndex?: number;
+          gender?: string;
+          ageGroup?: string;
+          education?: string;
+          occupation?: string;
+          answers?: Record<string, number>;
+          feedbackCategory?: "SARAN" | "KELUHAN" | "APRESIASI";
+          feedbackText?: string;
+          queueNumber?: string;
+        };
+        const matchedSurvey =
+          surveys.find((s) => s.id === parsed.selectedSurveyId) ??
+          surveys.find((s) => s.id === initialSurveyId) ??
+          surveys[0];
+
+        const hasSavedData =
+          Boolean(
+            parsed.gender ||
+              parsed.ageGroup ||
+              parsed.education ||
+              parsed.occupation ||
+              parsed.feedbackText ||
+              parsed.queueNumber
+          ) || Object.keys(parsed.answers ?? {}).length > 0;
+
+        if (matchedSurvey && hasSavedData) {
+          setSelectedSurveyId(matchedSurvey.id);
+          if (parsed.gender) setGender(parsed.gender);
+          if (parsed.ageGroup) setAgeGroup(parsed.ageGroup);
+          if (parsed.education) setEducation(parsed.education);
+          if (parsed.occupation) setOccupation(parsed.occupation);
+          if (parsed.answers && typeof parsed.answers === "object") setAnswers(parsed.answers);
+          if (
+            parsed.feedbackCategory === "SARAN" ||
+            parsed.feedbackCategory === "KELUHAN" ||
+            parsed.feedbackCategory === "APRESIASI"
+          ) {
+            setFeedbackCategory(parsed.feedbackCategory);
+          }
+          if (typeof parsed.feedbackText === "string") setFeedbackText(parsed.feedbackText);
+          if (typeof parsed.queueNumber === "string") setQueueNumber(parsed.queueNumber);
+          if (parsed.step === 1 || parsed.step === 2 || parsed.step === 3) {
+            setStep(parsed.step);
+          }
+          if (
+            typeof parsed.questionIndex === "number" &&
+            parsed.questionIndex >= 0 &&
+            parsed.questionIndex < matchedSurvey.questions.length
+          ) {
+            setQuestionIndex(parsed.questionIndex);
+          }
+          setDraftRestored(true);
+        }
+      }
+    } catch {
+      // Abaikan jika penyimpanan sesi tidak valid
+    } finally {
+      setDraftReady(true);
+    }
+  }, [mode, draftStorageKey, surveys, initialSurveyId]);
+
+  // R1: Simpan draf otomatis setiap kali warga mengisi jawaban (khusus Web/QR)
+  useEffect(() => {
+    if (mode === "KIOSK" || !draftReady) return;
+    const anyValue =
+      step > 1 ||
+      Boolean(gender || ageGroup || education || occupation || feedbackText || queueNumber) ||
+      Object.keys(answers).length > 0;
+    try {
+      if (!anyValue) {
+        window.sessionStorage.removeItem(draftStorageKey);
+        return;
+      }
+      window.sessionStorage.setItem(
+        draftStorageKey,
+        JSON.stringify({
+          selectedSurveyId,
+          step,
+          questionIndex,
+          gender,
+          ageGroup,
+          education,
+          occupation,
+          answers,
+          feedbackCategory,
+          feedbackText,
+          queueNumber,
+        })
+      );
+    } catch {
+      // Abaikan bila penyimpanan sesi penuh/dibatasi
+    }
+  }, [
+    mode,
+    draftReady,
+    draftStorageKey,
+    selectedSurveyId,
+    step,
+    questionIndex,
+    gender,
+    ageGroup,
+    education,
+    occupation,
+    answers,
+    feedbackCategory,
+    feedbackText,
+    queueNumber,
+  ]);
 
   useEffect(() => {
     if (!kioskResult) return;
@@ -233,6 +368,7 @@ export function SurveyFormClient({
       return;
     }
     setErrorMsg(null);
+    setNavDirection("forward");
     if (questionIndex < totalQuestions - 1) {
       setQuestionIndex((i) => i + 1);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -279,6 +415,8 @@ export function SurveyFormClient({
         return;
       }
 
+      clearDraftStorage();
+
       if (mode === "KIOSK") {
         setKioskResult({ referenceCode: json.data.referenceCode });
         setCountdown(5);
@@ -289,7 +427,9 @@ export function SurveyFormClient({
       const params = new URLSearchParams({
         ref: json.data.referenceCode,
         unit: unit.name,
+        unitSlug: unit.slug,
         survey: friendlySurveyName(activeSurvey),
+        surveyCategory: activeSurvey.category,
         followUp: json.data.hasFollowUp ? "1" : "0",
       });
       router.push(`/terima-kasih?${params.toString()}`);
@@ -301,8 +441,8 @@ export function SurveyFormClient({
 
   if (kioskResult) {
     return (
-      <div className="bg-white border-2 border-[#065F46] rounded-lg p-8 sm:p-10 text-center max-w-xl mx-auto space-y-5">
-        <div className="w-16 h-16 mx-auto rounded-full bg-[#ECFDF5] border-2 border-[#A7F3D0] text-[#065F46] flex items-center justify-center">
+      <div className="bg-white border-2 border-[#065F46] rounded-lg p-8 sm:p-10 text-center max-w-xl mx-auto space-y-5 anim-panel-enter">
+        <div className="w-16 h-16 mx-auto rounded-full bg-[#ECFDF5] border-2 border-[#A7F3D0] text-[#065F46] flex items-center justify-center anim-pop-once">
           <IconCheck className="w-8 h-8" />
         </div>
         <h2 className="text-2xl sm:text-3xl font-bold text-[#10243E]">
@@ -353,6 +493,31 @@ export function SurveyFormClient({
         </div>
       ) : null}
 
+      {/* Pemberitahuan pemulihan draf otomatis (mode Web/QR) */}
+      {draftRestored && mode !== "KIOSK" ? (
+        <div className="bg-[#EFF6FF] border border-[#BFDBFE] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm anim-panel-enter">
+          <span className="font-medium text-[#1E40AF]">
+            Jawaban Anda sebelumnya dipulihkan otomatis agar tidak perlu mengulang dari awal.
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={resetFormState}
+              className="min-h-[38px] px-3 py-1 rounded-md border border-[#1E40AF] bg-white text-[#1E40AF] font-semibold hover:bg-[#DBEAFE] transition-colors cursor-pointer"
+            >
+              Mulai Ulang
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraftRestored(false)}
+              className="min-h-[38px] px-3 py-1 rounded-md bg-[#10243E] text-white font-semibold hover:bg-[#1A365D] transition-colors cursor-pointer"
+            >
+              Lanjutkan
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       <section className="bg-white border border-[#CBD5E1] rounded-lg p-5 sm:p-6 space-y-4">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-md bg-[#10243E] text-[#FBBF24] flex items-center justify-center shrink-0">
@@ -392,7 +557,7 @@ export function SurveyFormClient({
             aria-valuemax={100}
           >
             <div
-              className="h-full bg-[#10243E] transition-all duration-150"
+              className="h-full bg-[#10243E] transition-[width] duration-300 ease-out"
               style={{ width: `${overallProgress}%` }}
             />
           </div>
@@ -433,7 +598,7 @@ export function SurveyFormClient({
       {errorMsg ? (
         <div
           role="alert"
-          className="bg-[#FEF2F2] border-2 border-[#FECACA] rounded-lg p-4 flex items-start gap-3"
+          className="bg-[#FEF2F2] border-2 border-[#FECACA] rounded-lg p-4 flex items-start gap-3 anim-panel-enter"
         >
           <IconAlert className="w-6 h-6 text-[#B91C1C] shrink-0 mt-0.5" />
           <p className="text-base font-semibold text-[#B91C1C]">{errorMsg}</p>
@@ -444,7 +609,12 @@ export function SurveyFormClient({
           BAGIAN 1: DATA SINGKAT (TANPA NAMA) - 4 KETUKAN MUDAH
          ============================================================ */}
       {step === 1 ? (
-        <div className="space-y-4">
+        <div
+          key="step-1"
+          className={`space-y-4 ${
+            navDirection === "backward" ? "anim-step-backward" : "anim-panel-enter"
+          }`}
+        >
           <div className="bg-white border border-[#CBD5E1] rounded-lg p-5 sm:p-6">
             <h2 className="text-lg sm:text-xl font-bold text-[#10243E]">
               Isi Data Singkat Anda (Tanpa Nama)
@@ -510,11 +680,12 @@ export function SurveyFormClient({
               type="button"
               onClick={() => {
                 if (validateStep1()) {
+                  setNavDirection("forward");
                   setStep(2);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }
               }}
-              className="w-full sm:w-auto min-h-[54px] px-7 py-3 rounded-md bg-[#9A4A06] text-white text-base font-bold hover:bg-[#7C3A04] transition-colors cursor-pointer"
+              className="w-full sm:w-auto min-h-[54px] px-7 py-3 rounded-md bg-[#9A4A06] text-white text-base font-bold hover:bg-[#7C3A04] transition-all duration-150 active:scale-[0.985] cursor-pointer"
             >
               Lanjut ke Pertanyaan Penilaian
             </button>
@@ -538,6 +709,7 @@ export function SurveyFormClient({
                     key={q.id}
                     type="button"
                     onClick={() => {
+                      setNavDirection(idx < questionIndex ? "backward" : "forward");
                       setViewAllQuestions(false);
                       setQuestionIndex(idx);
                       setErrorMsg(null);
@@ -568,22 +740,30 @@ export function SurveyFormClient({
 
           {!viewAllQuestions && currentQuestion ? (
             <>
-              <QuestionCard
-                question={currentQuestion}
-                number={questionIndex + 1}
-                total={totalQuestions}
-                selectedScore={answers[currentQuestion.id]}
-                onSelect={(score) => {
-                  setAnswers((prev) => ({ ...prev, [currentQuestion.id]: score }));
-                  setErrorMsg(null);
-                }}
-              />
+              <div
+                key={`q-${currentQuestion.id}`}
+                className={
+                  navDirection === "backward" ? "anim-step-backward" : "anim-step-forward"
+                }
+              >
+                <QuestionCard
+                  question={currentQuestion}
+                  number={questionIndex + 1}
+                  total={totalQuestions}
+                  selectedScore={answers[currentQuestion.id]}
+                  onSelect={(score) => {
+                    setAnswers((prev) => ({ ...prev, [currentQuestion.id]: score }));
+                    setErrorMsg(null);
+                  }}
+                />
+              </div>
 
               <div className="bg-white border border-[#CBD5E1] rounded-lg p-5 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => {
                     setErrorMsg(null);
+                    setNavDirection("backward");
                     if (questionIndex > 0) {
                       setQuestionIndex((i) => i - 1);
                       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -592,7 +772,7 @@ export function SurveyFormClient({
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }
                   }}
-                  className="w-full sm:w-auto min-h-[52px] px-5 py-3 rounded-md border-2 border-[#64748B] bg-white text-[#111827] text-base font-semibold hover:bg-[#F5F7FA] transition-colors cursor-pointer"
+                  className="w-full sm:w-auto min-h-[52px] px-5 py-3 rounded-md border-2 border-[#64748B] bg-white text-[#111827] text-base font-semibold hover:bg-[#F5F7FA] transition-all duration-150 active:scale-[0.985] cursor-pointer"
                 >
                   {questionIndex > 0 ? "Pertanyaan Sebelumnya" : "Kembali ke Data Singkat"}
                 </button>
@@ -600,7 +780,7 @@ export function SurveyFormClient({
                 <button
                   type="button"
                   onClick={handleNextQuestion}
-                  className="w-full sm:w-auto min-h-[52px] px-7 py-3 rounded-md bg-[#9A4A06] text-white text-base font-bold hover:bg-[#7C3A04] transition-colors cursor-pointer"
+                  className="w-full sm:w-auto min-h-[52px] px-7 py-3 rounded-md bg-[#9A4A06] text-white text-base font-bold hover:bg-[#7C3A04] transition-all duration-150 active:scale-[0.985] cursor-pointer"
                 >
                   {questionIndex < totalQuestions - 1
                     ? "Lanjut Pertanyaan Berikutnya"
@@ -628,10 +808,11 @@ export function SurveyFormClient({
                 <button
                   type="button"
                   onClick={() => {
+                    setNavDirection("backward");
                     setStep(1);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  className="w-full sm:w-auto min-h-[52px] px-5 py-3 rounded-md border-2 border-[#64748B] bg-white text-[#111827] text-base font-semibold hover:bg-[#F5F7FA] cursor-pointer"
+                  className="w-full sm:w-auto min-h-[52px] px-5 py-3 rounded-md border-2 border-[#64748B] bg-white text-[#111827] text-base font-semibold hover:bg-[#F5F7FA] transition-all duration-150 active:scale-[0.985] cursor-pointer"
                 >
                   Kembali ke Data Singkat
                 </button>
@@ -639,11 +820,12 @@ export function SurveyFormClient({
                   type="button"
                   onClick={() => {
                     if (validateAllQuestions()) {
+                      setNavDirection("forward");
                       setStep(3);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }
                   }}
-                  className="w-full sm:w-auto min-h-[52px] px-7 py-3 rounded-md bg-[#9A4A06] text-white text-base font-bold hover:bg-[#7C3A04] cursor-pointer"
+                  className="w-full sm:w-auto min-h-[52px] px-7 py-3 rounded-md bg-[#9A4A06] text-white text-base font-bold hover:bg-[#7C3A04] transition-all duration-150 active:scale-[0.985] cursor-pointer"
                 >
                   Lanjut ke Langkah Terakhir ({answeredCount}/{totalQuestions})
                 </button>
@@ -657,7 +839,10 @@ export function SurveyFormClient({
           BAGIAN 3: SARAN (OPSIONAL) & KIRIM PENILAIAN
          ============================================================ */}
       {step === 3 ? (
-        <section className="bg-white border border-[#CBD5E1] rounded-lg p-6 sm:p-7 space-y-6">
+        <section
+          key="step-3"
+          className="bg-white border border-[#CBD5E1] rounded-lg p-6 sm:p-7 space-y-6 anim-step-forward"
+        >
           <div className="p-4 rounded-md bg-[#ECFDF5] border border-[#A7F3D0] flex items-center gap-3 text-[#065F46]">
             <IconCheck className="w-6 h-6 shrink-0" />
             <p className="text-sm sm:text-base font-semibold">
@@ -723,6 +908,18 @@ export function SurveyFormClient({
               placeholder="Contoh: Petugas ramah, namun mohon penambahan kursi di ruang tunggu."
               className="w-full px-4 py-3 rounded-md border-2 border-[#64748B] bg-white text-[#111827] text-base"
             />
+            <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
+              <span className="text-[#475569]">
+                Tuliskan masukan dengan sopan agar mudah ditindaklanjuti petugas.
+              </span>
+              <span
+                className={`font-semibold tabular-nums shrink-0 ${
+                  feedbackText.length >= 1350 ? "text-[#92400E]" : "text-[#475569]"
+                }`}
+              >
+                {feedbackText.length.toLocaleString("id-ID")} / 1.500 karakter
+              </span>
+            </div>
           </div>
 
           <div>
@@ -761,10 +958,11 @@ export function SurveyFormClient({
               type="button"
               disabled={submitting}
               onClick={() => {
+                setNavDirection("backward");
                 setStep(2);
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              className="w-full sm:w-auto min-h-[52px] px-5 py-3 rounded-md border-2 border-[#64748B] bg-white text-[#111827] text-base font-semibold hover:bg-[#F5F7FA] cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto min-h-[52px] px-5 py-3 rounded-md border-2 border-[#64748B] bg-white text-[#111827] text-base font-semibold hover:bg-[#F5F7FA] transition-all duration-150 active:scale-[0.985] cursor-pointer disabled:opacity-60"
             >
               Periksa Kembali Jawaban
             </button>
@@ -772,7 +970,7 @@ export function SurveyFormClient({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full sm:w-auto min-h-[56px] px-8 py-3.5 rounded-md bg-[#9A4A06] text-white text-base sm:text-lg font-bold hover:bg-[#7C3A04] transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto min-h-[56px] px-8 py-3.5 rounded-md bg-[#9A4A06] text-white text-base sm:text-lg font-bold hover:bg-[#7C3A04] transition-all duration-150 active:scale-[0.985] cursor-pointer disabled:opacity-60"
             >
               {submitting ? "Sedang Menyimpan Penilaian..." : "Kirim Penilaian Saya"}
             </button>
@@ -821,14 +1019,16 @@ function DemographicCard({
               type="button"
               onClick={() => onChange(opt.value)}
               aria-pressed={checked}
-              className={`min-h-[54px] px-4 py-3 rounded-md border-2 text-left text-base font-semibold transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+              className={`min-h-[54px] px-4 py-3 rounded-md border-2 text-left text-base font-semibold transition-all duration-150 active:scale-[0.985] cursor-pointer flex items-center justify-between gap-2 ${
                 checked
                   ? "bg-[#10243E] text-white border-[#10243E]"
                   : "bg-white text-[#111827] border-[#CBD5E1] hover:border-[#10243E] hover:bg-[#F5F7FA]"
               }`}
             >
               <span>{opt.label}</span>
-              {checked ? <IconCheck className="w-5 h-5 text-[#FBBF24] shrink-0" /> : null}
+              {checked ? (
+                <IconCheck className="w-5 h-5 text-[#FBBF24] shrink-0 anim-pop-once" />
+              ) : null}
             </button>
           );
         })}
@@ -885,7 +1085,7 @@ function QuestionCard({
               type="button"
               onClick={() => onSelect(opt.score)}
               aria-pressed={selected}
-              className={`min-h-[72px] p-4 rounded-lg border-2 text-left transition-colors cursor-pointer flex items-center justify-between gap-3.5 ${
+              className={`min-h-[72px] p-4 rounded-lg border-2 text-left transition-all duration-150 active:scale-[0.985] cursor-pointer flex items-center justify-between gap-3.5 ${
                 selected
                   ? "bg-[#10243E] text-white border-[#10243E]"
                   : "bg-white text-[#111827] border-[#CBD5E1] hover:border-[#10243E] hover:bg-[#F5F7FA]"
@@ -915,7 +1115,7 @@ function QuestionCard({
                 </div>
               </div>
               {selected ? (
-                <span className="w-7 h-7 rounded-full bg-[#FBBF24] text-[#10243E] flex items-center justify-center shrink-0">
+                <span className="w-7 h-7 rounded-full bg-[#FBBF24] text-[#10243E] flex items-center justify-center shrink-0 anim-pop-once">
                   <IconCheck className="w-4 h-4" />
                 </span>
               ) : null}

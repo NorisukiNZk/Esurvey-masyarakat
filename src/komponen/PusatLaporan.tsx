@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   REPORT_CATALOG,
@@ -71,6 +71,33 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
   const defaultSurveyId = options.surveys[0]?.id ?? "";
 
   const [activeTab, setActiveTab] = useState<ReportTypeId>(validInitial);
+  const tabRefs = useRef<Partial<Record<ReportTypeId, HTMLButtonElement | null>>>({});
+
+  const selectTab = useCallback((nextTab: ReportTypeId) => {
+    setActiveTab((prev) => {
+      if (prev === nextTab) return prev;
+      setReportState(null);
+      setLoading(true);
+      setError(null);
+      return nextTab;
+    });
+  }, []);
+
+  // Sinkronkan tab saat berpindah lewat URL query (misal dari Ctrl+K atau tautan dashboard)
+  useEffect(() => {
+    const paramTab = searchParams.get("tab") as ReportTypeId | null;
+    if (paramTab && REPORT_CATALOG.some((r) => r.id === paramTab) && paramTab !== activeTab) {
+      selectTab(paramTab);
+    }
+  }, [searchParams, activeTab, selectTab]);
+
+  // Gulir otomatis tab aktif ke area terlihat pada layar kecil
+  useEffect(() => {
+    const el = tabRefs.current[activeTab];
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+    }
+  }, [activeTab]);
   const [surveyId, setSurveyId] = useState(defaultSurveyId);
   const [periodId, setPeriodId] = useState("ALL");
   const [serviceUnitId, setServiceUnitId] = useState("ALL");
@@ -271,30 +298,44 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
         aria-label="Pilihan Jenis Laporan"
         className="bg-white border border-[#CBD5E1] rounded-lg p-2 no-print"
       >
-        <div role="tablist" className="flex gap-1.5 overflow-x-auto pb-0.5">
-          {REPORT_CATALOG.map((rep) => {
+        <div role="tablist" aria-label="Daftar 7 Laporan" className="flex gap-1.5 overflow-x-auto pb-0.5">
+          {REPORT_CATALOG.map((rep, idx) => {
             const active = rep.id === activeTab;
             return (
               <button
                 key={rep.id}
+                ref={(el) => {
+                  tabRefs.current[rep.id] = el;
+                }}
                 type="button"
                 role="tab"
+                id={`tab-${rep.id}`}
                 aria-selected={active}
-                onClick={() => {
-                  if (rep.id !== activeTab) {
-                    setReportState(null);
-                    setLoading(true);
-                    setError(null);
-                    setActiveTab(rep.id);
+                aria-controls="panel-dokumen-laporan"
+                tabIndex={active ? 0 : -1}
+                onClick={() => selectTab(rep.id)}
+                onKeyDown={(e) => {
+                  let targetIdx: number | null = null;
+                  if (e.key === "ArrowRight") targetIdx = (idx + 1) % REPORT_CATALOG.length;
+                  else if (e.key === "ArrowLeft")
+                    targetIdx = (idx - 1 + REPORT_CATALOG.length) % REPORT_CATALOG.length;
+                  else if (e.key === "Home") targetIdx = 0;
+                  else if (e.key === "End") targetIdx = REPORT_CATALOG.length - 1;
+
+                  if (targetIdx !== null) {
+                    e.preventDefault();
+                    const nextRep = REPORT_CATALOG[targetIdx];
+                    selectTab(nextRep.id);
+                    tabRefs.current[nextRep.id]?.focus();
                   }
                 }}
-                className={`inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-md text-xs sm:text-sm font-semibold border whitespace-nowrap transition-colors cursor-pointer ${active
+                className={`inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-md text-xs sm:text-sm font-semibold border whitespace-nowrap transition-all duration-150 active:scale-[0.985] cursor-pointer ${active
                     ? "bg-[#10243E] text-white border-[#10243E]"
                     : "bg-white text-[#111827] border-transparent hover:bg-[#F5F7FA] hover:border-[#CBD5E1]"
                   }`}
               >
                 <span
-                  className={`inline-flex items-center justify-center w-6 h-6 rounded text-[11px] font-bold tabular-nums ${active ? "bg-[#FBBF24] text-[#10243E]" : "bg-[#EEF2F6] text-[#10243E]"
+                  className={`inline-flex items-center justify-center w-6 h-6 rounded text-[11px] font-bold tabular-nums transition-colors ${active ? "bg-[#FBBF24] text-[#10243E]" : "bg-[#EEF2F6] text-[#10243E]"
                     }`}
                 >
                   0{rep.number}
@@ -451,7 +492,7 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
           {invalidDateRange ? (
             <div
               role="alert"
-              className="bg-[#FEF2F2] border border-[#FECACA] rounded-md px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm text-[#B91C1C] font-medium"
+              className="bg-[#FEF2F2] border border-[#FECACA] rounded-md px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm text-[#B91C1C] font-medium anim-panel-enter"
             >
               <IconAlert className="w-4 h-4 shrink-0" />
               <span>
@@ -595,7 +636,12 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
         </header>
 
         {/* Isi Utama Laporan */}
-        <div className="px-5 sm:px-8 pb-6 space-y-6">
+        <div
+          id="panel-dokumen-laporan"
+          role="tabpanel"
+          aria-labelledby={`tab-${activeTab}`}
+          className="px-5 sm:px-8 pb-6 space-y-6"
+        >
           {invalidDateRange ? (
             <EmptyState
               title="Rentang tanggal tidak valid"
@@ -606,7 +652,7 @@ export function ReportsCenterClient({ options }: { options: FilterOptions }) {
           ) : error ? (
             <ErrorState message={error} onRetry={fetchReport} />
           ) : !reportData ? null : (
-            <div className="space-y-6">
+            <div key={activeTab} className="space-y-6 anim-panel-enter">
               {activeTab === "ikm-summary" && <Report1View data={reportData as Report1Data} />}
               {activeTab === "element-analysis" && <Report2View data={reportData as Report2Data} />}
               {activeTab === "unit-comparison" && <Report3View data={reportData as Report3Data} />}
